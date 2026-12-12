@@ -9,14 +9,12 @@ Tap **Layers** to pick a base map and turn each data layer on or off. Tap **◎*
 - **Releases:** open the [Releases page](../../releases), download `MapPoly-x.y.z.apk` from the newest release and open it on your Android phone. Android will ask you to allow installs from your browser or file manager the first time.
 - **Latest build from `main`:** every push to `main` builds an APK. Open the [Actions tab](../../actions/workflows/android.yml), pick the newest green run and download the `MapPoly-apk-…` artifact (a zip with the APK inside).
 
-To publish a new release, push a tag that starts with `v`:
+To publish a new release, either:
 
-```bash
-git tag v0.2.0
-git push origin v0.2.0
-```
+- open **Actions → Android APK → Run workflow**, type a version such as `0.2.0` and run it, or
+- push a tag that starts with `v` (`git tag v0.2.0` then `git push origin v0.2.0`).
 
-The workflow builds the APK and attaches it to a GitHub release with the same name.
+The workflow builds the APK and attaches it to a GitHub release named after the version.
 
 ## Layers
 
