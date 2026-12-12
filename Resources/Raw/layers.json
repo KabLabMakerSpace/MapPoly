@@ -106,6 +106,18 @@
       "refreshSeconds": 600
     },
     {
+      "id": "rain-24h",
+      "name": "Rainfall, last 24 hours (US)",
+      "group": "Weather",
+      "kind": "tile",
+      "url": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/q2-p24h-900913/{z}/{x}/{y}.png?t={t}",
+      "attribution": "Rainfall: NOAA MRMS via Iowa Environmental Mesonet",
+      "opacity": 0.7,
+      "maxNativeZoom": 10,
+      "zIndex": 315,
+      "refreshSeconds": 900
+    },
+    {
       "id": "nws-alerts",
       "name": "Weather warnings and watches (NWS)",
       "group": "Weather",
