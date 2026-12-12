@@ -16,12 +16,6 @@ To publish a new release, either:
 
 The workflow builds the APK and attaches it to a GitHub release named after the version.
 
-## Earthquakes
-
-| Layer | Source | Updates | Key needed |
-| --- | --- | --- | --- |
-| Earthquakes, magnitude 3.5 and up | USGS earthquake catalog, worldwide, past 7 days. Circle size follows magnitude and color shows age (past hour, day, week). Tap for place, time, depth, felt reports and a link to the USGS event page | every 5 min | No |
-
 ## Layers
 
 All layers are listed in [`Resources/Raw/layers.json`](Resources/Raw/layers.json), so adding or changing one usually needs no code. See [docs/LAYERS.md](docs/LAYERS.md).
@@ -64,6 +58,12 @@ All layers are listed in [`Resources/Raw/layers.json`](Resources/Raw/layers.json
 | Wildfire incidents (US) | NIFC WFIGS current incident locations | every 10 min | No |
 | Wildfire perimeters (US) | NIFC WFIGS current interagency perimeters (shown from zoom 5) | every 15 min | No |
 | Satellite heat spots | VIIRS thermal hotspots (NASA FIRMS) via Esri Living Atlas (shown from zoom 5) | every 15 min | No |
+
+### Earthquakes
+
+| Layer | Source | Updates | Key needed |
+| --- | --- | --- | --- |
+| Earthquakes, magnitude 3.5 and up | USGS earthquake catalog, worldwide, past 7 days. Circle size follows magnitude and color shows age (past hour, day, week). Tap for place, time, depth, felt reports and a link to the USGS event page | every 5 min | No |
 
 ### Meshtastic
 
