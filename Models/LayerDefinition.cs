@@ -10,7 +10,7 @@ public sealed class LayerDefinition
 	public string Name { get; set; } = "";
 	public string Group { get; set; } = "";
 
-	/// <summary>base, tile, rainviewer, geojson or meshtastic.</summary>
+	/// <summary>base, tile, rainviewer, geojson, meshtastic or stations.</summary>
 	public string Kind { get; set; } = "tile";
 
 	public string Url { get; set; } = "";
@@ -35,7 +35,23 @@ public sealed class LayerDefinition
 
 	public bool DefaultOn { get; set; }
 
+	/// <summary>Optional color key shown while the layer is on.</summary>
+	public LegendDefinition? Legend { get; set; }
+
 	[JsonIgnore] public bool IsBase => Kind == "base";
+}
+
+public sealed class LegendDefinition
+{
+	public string Title { get; set; } = "";
+	public List<LegendStop> Stops { get; set; } = new();
+	public string? Note { get; set; }
+}
+
+public sealed class LegendStop
+{
+	public string Label { get; set; } = "";
+	public string Color { get; set; } = "";
 }
 
 public sealed class LayerCatalog
@@ -71,6 +87,7 @@ public sealed class BundledSettings
 [JsonSerializable(typeof(LayerCatalog))]
 [JsonSerializable(typeof(TileLayerSpec))]
 [JsonSerializable(typeof(BundledSettings))]
+[JsonSerializable(typeof(LegendDefinition))]
 internal sealed partial class MapPolyJsonContext : JsonSerializerContext
 {
 }

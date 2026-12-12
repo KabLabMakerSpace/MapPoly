@@ -115,7 +115,97 @@
       "opacity": 0.7,
       "maxNativeZoom": 10,
       "zIndex": 315,
-      "refreshSeconds": 900
+      "refreshSeconds": 900,
+      "legend": {
+        "title": "Rain, last 24 hours (inches)",
+        "stops": [
+          { "label": "0.1", "color": "#003CFF" },
+          { "label": "0.25", "color": "#0096FF" },
+          { "label": "0.5", "color": "#00FEA2" },
+          { "label": "1", "color": "#8AFE00" },
+          { "label": "2", "color": "#FED800" },
+          { "label": "3", "color": "#FE6000" },
+          { "label": "4", "color": "#FE0006" },
+          { "label": "6", "color": "#FE0096" },
+          { "label": "10+", "color": "#FE24FE" }
+        ]
+      }
+    },
+    {
+      "id": "iem-asos",
+      "name": "Weather stations, airports (IEM)",
+      "group": "Weather",
+      "kind": "stations",
+      "style": "stations",
+      "url": "https://mesonet.agron.iastate.edu/api/1/currents.geojson?networkclass=ASOS&country=US&minutes=180",
+      "usesBbox": true,
+      "attribution": "Stations: Iowa Environmental Mesonet",
+      "refreshSeconds": 600,
+      "zIndex": 445,
+      "legend": {
+        "title": "Station temperature (°F)",
+        "stops": [
+          { "label": "<0", "color": "#6A3D9A" },
+          { "label": "0", "color": "#1F78B4" },
+          { "label": "20", "color": "#A6CEE3" },
+          { "label": "32", "color": "#B2DF8A" },
+          { "label": "50", "color": "#FFFF99" },
+          { "label": "70", "color": "#FDBF6F" },
+          { "label": "85", "color": "#FF7F00" },
+          { "label": "95+", "color": "#E31A1C" }
+        ],
+        "note": "Zoom in to see readings. Tap a station for details."
+      }
+    },
+    {
+      "id": "iem-rwis",
+      "name": "Road weather stations (IEM)",
+      "group": "Weather",
+      "kind": "stations",
+      "style": "stations",
+      "url": "https://mesonet.agron.iastate.edu/api/1/currents.geojson?networkclass=RWIS&country=US&minutes=180",
+      "usesBbox": true,
+      "attribution": "Stations: Iowa Environmental Mesonet",
+      "refreshSeconds": 600,
+      "zIndex": 446,
+      "legend": {
+        "title": "Station temperature (°F)",
+        "stops": [
+          {
+            "label": "<0",
+            "color": "#6A3D9A"
+          },
+          {
+            "label": "0",
+            "color": "#1F78B4"
+          },
+          {
+            "label": "20",
+            "color": "#A6CEE3"
+          },
+          {
+            "label": "32",
+            "color": "#B2DF8A"
+          },
+          {
+            "label": "50",
+            "color": "#FFFF99"
+          },
+          {
+            "label": "70",
+            "color": "#FDBF6F"
+          },
+          {
+            "label": "85",
+            "color": "#FF7F00"
+          },
+          {
+            "label": "95+",
+            "color": "#E31A1C"
+          }
+        ],
+        "note": "Zoom in to see readings. Tap a station for details."
+      }
     },
     {
       "id": "nws-alerts",

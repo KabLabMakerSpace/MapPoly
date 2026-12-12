@@ -14,6 +14,33 @@
   L.control.scale({ position: 'bottomleft' }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 
+  // Color keys for layers that have one. Layers sharing a title share one key.
+  var legends = {};   // layer id -> legend definition
+  var legendBox = L.control({ position: 'bottomleft' });
+  legendBox.onAdd = function () {
+    var div = L.DomUtil.create('div', 'mp-legends');
+    div.style.display = 'none';
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  };
+  legendBox.addTo(map);
+  function drawLegends() {
+    var div = legendBox.getContainer();
+    var seen = {}, html = '';
+    Object.keys(legends).forEach(function (id) {
+      var lg = legends[id];
+      if (!lg || seen[lg.title]) return;
+      seen[lg.title] = true;
+      html += '<div class="mp-legend"><div class="mp-legend-title">' + esc(lg.title) + '</div><div class="mp-legend-row">';
+      (lg.stops || []).forEach(function (st) {
+        html += '<div class="mp-legend-stop"><span style="background:' + esc(st.color) + '"></span><small>' + esc(st.label) + '</small></div>';
+      });
+      html += '</div>' + (lg.note ? '<div class="mp-legend-note">' + esc(lg.note) + '</div>' : '') + '</div>';
+    });
+    div.innerHTML = html;
+    div.style.display = html ? '' : 'none';
+  }
+
   // Panes keep a fixed drawing order: base < weather tiles < map overlays < polygons < points.
   function pane(name, z) { map.createPane(name); map.getPane(name).style.zIndex = z; return name; }
   pane('tilesWeather', 250);
@@ -60,6 +87,23 @@
       if (v !== null && v !== undefined && v !== '') return v;
     }
     return null;
+  }
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function compass(deg) {
+    if (!isNum(deg)) return '';
+    return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8];
+  }
+  // Matches the "Station temperature" key in layers.json.
+  function tempColor(t) {
+    if (!isNum(t)) return '#9E9E9E';
+    if (t < 0) return '#6A3D9A';
+    if (t < 20) return '#1F78B4';
+    if (t < 32) return '#A6CEE3';
+    if (t < 50) return '#B2DF8A';
+    if (t < 70) return '#FFFF99';
+    if (t < 85) return '#FDBF6F';
+    if (t < 95) return '#FF7F00';
+    return '#E31A1C';
   }
   function rows(pairs) {
     var html = '<table>';
@@ -169,6 +213,45 @@
                 ['Fire power (MW)', p.frp], ['Confidence', p.confidence], ['Satellite', p.satellite]]);
       }
     },
+    stations: {
+      point: function (f, latlng) {
+        var p = f.properties || {};
+        var c = tempColor(p.tmpf);
+        var m = L.circleMarker(latlng, {
+          radius: 6, color: '#263238', weight: 1, fillColor: c, fillOpacity: 0.95,
+          renderer: pointRenderer, pane: 'points'
+        });
+        if (map.getZoom() >= 7 && isNum(p.tmpf)) {
+          m.bindTooltip(Math.round(p.tmpf) + '°' + (isNum(p.pday) && p.pday > 0 ? ' · ' + p.pday.toFixed(2) + '"' : ''),
+            { permanent: true, direction: 'right', offset: [6, 0], className: 'stn-label' });
+        }
+        return m;
+      },
+      popup: function (p) {
+        var wind = null;
+        if (isNum(p.sknt)) {
+          wind = p.sknt === 0 ? 'Calm' : (compass(p.drct) + ' ' + Math.round(p.sknt * 1.15078) + ' mph' +
+            (isNum(p.gust) && p.gust > 0 ? ', gusts ' + Math.round(p.gust * 1.15078) + ' mph' : ''));
+        }
+        return '<h3>' + esc(p.name || p.station) + '</h3>' +
+          rows([['Station', p.station + (p.network ? ' (' + p.network + ')' : '')],
+                ['Observed', fmtDate(p.utc_valid)],
+                ['Temperature', isNum(p.tmpf) ? Math.round(p.tmpf) + ' °F' : null],
+                ['Feels like', isNum(p.feel) && Math.round(p.feel) !== Math.round(p.tmpf) ? Math.round(p.feel) + ' °F' : null],
+                ['Dew point', isNum(p.dwpf) ? Math.round(p.dwpf) + ' °F' : null],
+                ['Humidity', isNum(p.relh) ? Math.round(p.relh) + '%' : null],
+                ['Wind', wind],
+                ['Rain today', isNum(p.pday) ? p.pday.toFixed(2) + ' in' : null],
+                ['Rain last hour', isNum(p.phour) && p.phour > 0 ? p.phour.toFixed(2) + ' in' : null],
+                ['High / low today', isNum(p.max_tmpf) && isNum(p.min_tmpf) ? Math.round(p.max_tmpf) + ' / ' + Math.round(p.min_tmpf) + ' °F' : null],
+                ['Snow today', isNum(p.snow) && p.snow > 0 ? p.snow + ' in' : null],
+                ['Snow depth', isNum(p.snowd) && p.snowd > 0 ? p.snowd + ' in' : null],
+                ['Visibility', isNum(p.vsby) ? p.vsby + ' mi' : null],
+                ['Pressure', isNum(p.alti) ? p.alti.toFixed(2) + ' inHg' : null],
+                ['Weather', p.wxcodes],
+                ['Road surface', isNum(p.tsf0) ? Math.round(p.tsf0) + ' °F' : null]]);
+      }
+    },
     meshtastic: {
       point: function (f, latlng) {
         var p = f.properties || {};
@@ -263,6 +346,13 @@
 
     remove: function (id) {
       if (layers[id]) { map.removeLayer(layers[id]); delete layers[id]; }
+      if (legends[id]) { delete legends[id]; drawLegends(); }
+      return 'ok';
+    },
+
+    setLegend: function (id, legend) {
+      legends[id] = legend;
+      drawLegends();
       return 'ok';
     },
 

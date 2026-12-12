@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -53,6 +54,8 @@ public sealed class LiveDataService
 	{
 		if (layer.Kind == "meshtastic")
 			return await GetMeshtasticAsync(layer, view, ct);
+		if (layer.Kind == "stations")
+			return await GetStationsAsync(layer, view, ct);
 
 		var url = layer.Url.Replace("{bbox}", Uri.EscapeDataString(view.ToBboxParameter()), StringComparison.Ordinal);
 		using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -127,6 +130,89 @@ public sealed class LiveDataService
 				["geometry"] = geometry.DeepClone(),
 				["properties"] = slim,
 			});
+		}
+		return result;
+	}
+
+	// ---------------------------------------------------------------- IEM weather stations
+
+	sealed record StationPoint(double Lat, double Lon, JsonObject Properties);
+
+	readonly ConcurrentDictionary<string, (DateTimeOffset Time, List<StationPoint> Points)> _stationCache = new();
+
+	/// <summary>
+	/// Current observations from the Iowa Environmental Mesonet currents service (the whole US),
+	/// cached and cut down to the stations near the visible map area.
+	/// </summary>
+	async Task<GeoJsonResult> GetStationsAsync(LayerDefinition layer, MapView view, CancellationToken ct)
+	{
+		var maxAge = TimeSpan.FromSeconds(Math.Max(60, (layer.RefreshSeconds ?? 600) - 5));
+		if (!_stationCache.TryGetValue(layer.Url, out var cached) || DateTimeOffset.UtcNow - cached.Time > maxAge)
+		{
+			var bytes = await _http.GetByteArrayAsync(layer.Url, ct);
+			cached = (DateTimeOffset.UtcNow, ParseIemStations(bytes));
+			_stationCache[layer.Url] = cached;
+		}
+
+		const int maxOnMap = 3000;
+		var features = new JsonArray();
+		foreach (var p in cached.Points)
+		{
+			if (!view.Contains(p.Lat, p.Lon) || features.Count >= maxOnMap)
+				continue;
+			features.Add(new JsonObject
+			{
+				["type"] = "Feature",
+				["geometry"] = new JsonObject
+				{
+					["type"] = "Point",
+					["coordinates"] = new JsonArray(Math.Round(p.Lon, 5), Math.Round(p.Lat, 5)),
+				},
+				["properties"] = p.Properties.DeepClone(),
+			});
+		}
+
+		var fc = new JsonObject { ["type"] = "FeatureCollection", ["features"] = features };
+		var status = $"{features.Count:N0} here, {cached.Points.Count:N0} reporting";
+		return new GeoJsonResult(Encoding.UTF8.GetBytes(fc.ToJsonString()), features.Count, status);
+	}
+
+	static List<StationPoint> ParseIemStations(byte[] json)
+	{
+		string[] keep = ["station", "name", "state", "network", "utc_valid", "tmpf", "dwpf", "relh", "feel",
+			"sknt", "drct", "gust", "vsby", "alti", "mslp", "pday", "phour", "max_tmpf", "min_tmpf",
+			"max_gust", "snow", "snowd", "wxcodes", "skyc1", "skyl1", "tsf0", "rwis_subf"];
+
+		var result = new List<StationPoint>();
+		using var doc = JsonDocument.Parse(json);
+		if (!doc.RootElement.TryGetProperty("features", out var features) || features.ValueKind != JsonValueKind.Array)
+			throw new InvalidOperationException("Unexpected station data format");
+
+		foreach (var f in features.EnumerateArray())
+		{
+			if (!f.TryGetProperty("geometry", out var g) || g.ValueKind != JsonValueKind.Object
+				|| !g.TryGetProperty("coordinates", out var c) || c.ValueKind != JsonValueKind.Array || c.GetArrayLength() < 2
+				|| c[0].ValueKind != JsonValueKind.Number || c[1].ValueKind != JsonValueKind.Number)
+				continue;
+			var lon = c[0].GetDouble();
+			var lat = c[1].GetDouble();
+
+			var props = new JsonObject();
+			if (f.TryGetProperty("properties", out var p) && p.ValueKind == JsonValueKind.Object)
+			{
+				foreach (var k in keep)
+				{
+					if (!p.TryGetProperty(k, out var v))
+						continue;
+					if (v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) && double.IsFinite(d))
+						props[k] = Math.Round(d, 2);
+					else if (v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s && s != "NaN")
+						props[k] = s;
+				}
+				if (!props.ContainsKey("station") && f.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
+					props["station"] = id.GetString();
+			}
+			result.Add(new StationPoint(lat, lon, props));
 		}
 		return result;
 	}

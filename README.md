@@ -44,7 +44,9 @@ All layers are listed in [`Resources/Raw/layers.json`](Resources/Raw/layers.json
 | --- | --- | --- | --- |
 | Radar, US (NEXRAD) | Iowa Environmental Mesonet NEXRAD base reflectivity composite | every 5 min | No |
 | Radar, worldwide | RainViewer public API (past radar, zoom detail stops at level 7) | every 10 min | No |
-| Rainfall, last 24 hours (US) | NOAA MRMS 24-hour precipitation estimate (radar plus gauges) via Iowa Environmental Mesonet | every 15 min | No |
+| Rainfall, last 24 hours (US) | NOAA MRMS 24-hour precipitation estimate (radar plus gauges) via Iowa Environmental Mesonet. Shows a color key in inches | every 15 min | No |
+| Weather stations, airports (US) | Iowa Environmental Mesonet current observations, ASOS airport stations reporting in the last 3 hours. Dots are colored by temperature; temperature and today's rain show as labels from zoom 7; tap for full readings | every 10 min | No |
+| Road weather stations (US) | Iowa Environmental Mesonet current observations, state DOT road weather (RWIS) stations, same display, plus road surface temperature when reported | every 10 min | No |
 | Weather warnings and watches | National Weather Service active alerts (api.weather.gov), alerts that have a drawn area | every 3 min | No |
 | Severe storm outlook, today | NOAA Storm Prediction Center Day 1 categorical outlook | every 30 min | No |
 | Temperature, wind, clouds, precipitation | OpenWeatherMap weather map tiles | every 30 min | **Yes**, free |

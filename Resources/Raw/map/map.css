@@ -8,3 +8,13 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
 .mesh-label { background: rgba(20,30,25,.75); color: #b9ffd1; border: none; box-shadow: none; font: 11px system-ui, sans-serif; padding: 1px 4px; }
 .mesh-label::before { display: none; }
 .leaflet-control-attribution { font-size: 10px; }
+.mp-legends { background: rgba(255,255,255,.92); border-radius: 8px; padding: 6px 8px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font: 11px system-ui, sans-serif; color: #1B2A35; max-width: 300px; }
+.mp-legend + .mp-legend { margin-top: 6px; border-top: 1px solid #dde3e8; padding-top: 6px; }
+.mp-legend-title { font-weight: 600; margin-bottom: 3px; }
+.mp-legend-row { display: flex; }
+.mp-legend-stop { display: flex; flex-direction: column; align-items: center; min-width: 28px; }
+.mp-legend-stop span { display: block; width: 100%; height: 10px; }
+.mp-legend-stop small { font-size: 10px; margin-top: 1px; }
+.mp-legend-note { color: #5A7184; margin-top: 3px; }
+.stn-label { background: rgba(255,255,255,.85); border: none; box-shadow: none; font: 600 11px system-ui, sans-serif; padding: 0 3px; color: #102027; }
+.stn-label::before { display: none; }

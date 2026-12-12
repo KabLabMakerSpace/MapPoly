@@ -34,7 +34,7 @@ public partial class MainPage : ContentPage
 		public Switch? Toggle { get; set; }
 		public RadioButton? Radio { get; set; }
 
-		public bool IsData => Def.Kind is "geojson" or "meshtastic";
+		public bool IsData => Def.Kind is "geojson" or "meshtastic" or "stations";
 	}
 
 	public MainPage(LayerCatalogService catalog, AppSettings settings, LiveDataService data)
@@ -342,6 +342,7 @@ public partial class MainPage : ContentPage
 		var def = state.Def;
 		state.Loading = true;
 		state.ReloadRequested = false;
+		var drawn = true;   // false when the layer is on but shows nothing (no key, or zoomed out)
 		try
 		{
 			switch (def.Kind)
@@ -355,6 +356,7 @@ public partial class MainPage : ContentPage
 						if (key is null)
 						{
 							SetStatus(state, $"Needs a free {def.RequiresKey} API key (Settings)");
+							drawn = false;
 							await JsAsync($"MapPoly.remove({Js(def.Id)})");
 							break;
 						}
@@ -377,11 +379,13 @@ public partial class MainPage : ContentPage
 
 				case "geojson":
 				case "meshtastic":
+				case "stations":
 				{
 					if (def.MinZoom is { } minZoom && view.Zoom < minZoom)
 					{
 						await JsAsync($"MapPoly.remove({Js(def.Id)})");
 						SetStatus(state, "Zoom in to see this layer");
+						drawn = false;
 						break;
 					}
 					SetStatus(state, "Loading…");
@@ -402,6 +406,9 @@ public partial class MainPage : ContentPage
 					SetStatus(state, $"Unknown layer kind '{def.Kind}'");
 					break;
 			}
+
+			if (def.Legend is not null && state.On && drawn)
+				await JsAsync($"MapPoly.setLegend({Js(def.Id)},{JsonSerializer.Serialize(def.Legend, MapPolyJsonContext.Default.LegendDefinition)})");
 
 			state.LastLoad = DateTimeOffset.UtcNow;
 			state.LoadedFor = view;
