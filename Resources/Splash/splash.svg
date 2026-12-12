@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <!-- stacked map layers -->
+    <polygon points="228,250 348,300 228,350 108,300" fill="#67EA94" opacity="0.9"/>
+    <polygon points="228,210 348,260 228,310 108,260" fill="#4FC3F7" opacity="0.9"/>
+    <!-- map pin -->
+    <path d="M228 96c-40 0-70 30-70 68 0 50 70 116 70 116s70-66 70-116c0-38-30-68-70-68z" fill="#FF7043"/>
+    <circle cx="228" cy="164" r="26" fill="#FFFFFF"/>
+</svg>

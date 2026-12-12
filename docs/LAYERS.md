@@ -1,0 +1,24 @@
+# Adding or changing layers
+
+The Layers panel is built from `Resources/Raw/layers.json`. Each entry:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Unique id. Also used to remember whether the layer is on. |
+| `name` | Text shown in the Layers panel. |
+| `group` | Panel section. `Base maps` entries are mutually exclusive; `Map overlays` draw above weather tiles. |
+| `kind` | `base` (base map tiles), `tile` (transparent tile overlay), `rainviewer` (RainViewer radar, URL is the weather-maps.json index), `geojson` (GeoJSON from a URL), `meshtastic` (meshmap.net-style nodes.json). |
+| `url` | Tile template (`{z}`, `{x}`, `{y}`, optional `{s}`) or data URL. Placeholders: `{bbox}` = visible area as `west,south,east,north`; `{apiKey}` = the key named by `requiresKey`; `{t}` = a changing number that forces fresh tiles on refresh. |
+| `subdomains` | Letters for `{s}`, for example `abc`. |
+| `attribution` | Credit shown in the map corner. |
+| `style` | For `geojson`: `nwsAlerts`, `spcOutlook`, `fireIncident`, `firePerimeter`, `hotspot`. Anything else uses a plain blue style with a generic popup. Styles live in `map.js`. |
+| `opacity` | 0 to 1 for tile overlays. |
+| `maxNativeZoom` | Highest zoom the tile server has; the map stretches tiles beyond it. |
+| `zIndex` | Order within tile overlays. |
+| `minZoom` | Data layers only load at or above this zoom. |
+| `refreshSeconds` | How often the layer reloads while on (minimum 60). |
+| `usesBbox` | Reload when the map moves (for `{bbox}` URLs and Meshtastic). |
+| `requiresKey` | Name of a key from Settings. Currently `OpenWeatherMap`. |
+| `defaultOn` | On the first time the app runs. For base maps, the default base map. |
+
+ArcGIS feature services work as `geojson` layers with a query URL ending in `&f=geojson` and `geometry={bbox}&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326`.

@@ -1,0 +1,108 @@
+# MapPoly
+
+MapPoly is a .NET MAUI app (Android first) that shows a live map you can stack layers on:
+weather radar, weather warnings, storm outlooks, wildfires, satellite heat spots and Meshtastic mesh radio nodes.
+Tap **Layers** to pick a base map and turn each data layer on or off. Tap **◎** to show where you are.
+
+## Get the APK
+
+- **Releases:** open the [Releases page](../../releases), download `MapPoly-x.y.z.apk` from the newest release and open it on your Android phone. Android will ask you to allow installs from your browser or file manager the first time.
+- **Latest build from `main`:** every push to `main` builds an APK. Open the [Actions tab](../../actions/workflows/android.yml), pick the newest green run and download the `MapPoly-apk-…` artifact (a zip with the APK inside).
+
+To publish a new release, push a tag that starts with `v`:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The workflow builds the APK and attaches it to a GitHub release with the same name.
+
+## Layers
+
+All layers are listed in [`Resources/Raw/layers.json`](Resources/Raw/layers.json), so adding or changing one usually needs no code. See [docs/LAYERS.md](docs/LAYERS.md).
+
+### Base maps (pick one)
+
+| Layer | Source | Key needed |
+| --- | --- | --- |
+| OpenStreetMap | tile.openstreetmap.org | No |
+| Satellite imagery | Esri World Imagery | No |
+| Topographic | Esri World Topo Map | No |
+| USGS Topo (US only) | USGS The National Map | No |
+| OpenTopoMap | opentopomap.org | No |
+| Dark | CARTO dark basemap | No |
+
+### Map overlays
+
+| Layer | Source | Key needed |
+| --- | --- | --- |
+| Roads | Esri World Transportation reference layer | No |
+| Place names and borders | Esri World Boundaries and Places reference layer | No |
+
+### Weather
+
+| Layer | Source | Updates | Key needed |
+| --- | --- | --- | --- |
+| Radar, US (NEXRAD) | Iowa Environmental Mesonet NEXRAD base reflectivity composite | every 5 min | No |
+| Radar, worldwide | RainViewer public API (past radar, zoom detail stops at level 7) | every 10 min | No |
+| Weather warnings and watches | National Weather Service active alerts (api.weather.gov), alerts that have a drawn area | every 3 min | No |
+| Severe storm outlook, today | NOAA Storm Prediction Center Day 1 categorical outlook | every 30 min | No |
+| Temperature, wind, clouds, precipitation | OpenWeatherMap weather map tiles | every 30 min | **Yes**, free |
+
+### Fire
+
+| Layer | Source | Updates | Key needed |
+| --- | --- | --- | --- |
+| Wildfire incidents (US) | NIFC WFIGS current incident locations | every 10 min | No |
+| Wildfire perimeters (US) | NIFC WFIGS current interagency perimeters (shown from zoom 5) | every 15 min | No |
+| Satellite heat spots | VIIRS thermal hotspots (NASA FIRMS) via Esri Living Atlas (shown from zoom 5) | every 15 min | No |
+
+### Meshtastic
+
+| Layer | Source | Updates | Key needed |
+| --- | --- | --- | --- |
+| Meshtastic nodes | [meshmap.net](https://meshmap.net) `nodes.json`, nodes that report position over public MQTT | every 5 min | No |
+
+Nodes not heard from in 24 hours are hidden (change this in Settings). Routers and repeaters are drawn larger and blue. You can point the app at another node list with the same format in Settings.
+
+## API keys
+
+Only the OpenWeatherMap layers need a key.
+
+1. Sign up for a free account at [openweathermap.org](https://openweathermap.org/), then copy a key from the **API keys** tab of your account. New keys can take a little while to start working.
+2. Either type it into the app under **Layers → Settings**, or add it as a repository secret named `OPENWEATHERMAP_API_KEY` (Settings → Secrets and variables → Actions) so the build puts it into the APK.
+
+A key built into the APK can be pulled out by anyone who has the APK, so only use the secret while the releases stay private to people you trust.
+
+## Signing (so updates install over older versions)
+
+Without signing secrets the workflow signs each APK with a new throwaway debug key, so Android may refuse to install a newer build over an older one until the old one is uninstalled. To use a stable key, create a keystore once on your own computer:
+
+```bash
+keytool -genkeypair -v -keystore mappoly.keystore -alias mappoly -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Then add these repository secrets: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64 encoded), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (for example `mappoly`) and `ANDROID_KEY_PASSWORD`. Keep the keystore file backed up and out of the repository.
+
+## Building locally
+
+Needs the .NET 10 SDK and the MAUI Android workload (`dotnet workload install maui-android`).
+
+```bash
+dotnet build -f net10.0-android
+dotnet publish MapPoly.csproj -c Release -f net10.0-android -p:TargetFrameworks=net10.0-android -p:AndroidPackageFormat=apk -o artifacts
+```
+
+## How it works
+
+- The map is [Leaflet](https://leafletjs.com) 1.9.4, bundled in `Resources/Raw/map`, running in a MAUI `WebView`.
+- The .NET side (`MainPage.xaml.cs`, `Services/`) owns the layer list, settings and all data downloads, then hands data to the page through `window.MapPoly` in `Resources/Raw/map/map.js`. Downloading in .NET avoids browser cross-origin limits and lets the app send a proper User-Agent (required by api.weather.gov).
+- Fire and Meshtastic data are requested for the area on screen and reload as you pan and zoom.
+
+## Data terms
+
+These services are free for reasonable use. Check their terms before sharing the app widely:
+OpenStreetMap tile usage policy, Esri basemap terms, CARTO basemap terms, RainViewer (free API is for personal and educational use, 100 requests per minute per IP), NWS/NOAA (public domain), NIFC and NASA FIRMS (public), meshmap.net (community service, please keep the refresh interval reasonable).
+
+Leaflet is BSD-2-Clause licensed (`Resources/Raw/map/LEAFLET-LICENSE.txt`).

@@ -1,0 +1,76 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace MapPoly.Models;
+
+/// <summary>One entry of Resources/Raw/layers.json. See docs/LAYERS.md.</summary>
+public sealed class LayerDefinition
+{
+	public string Id { get; set; } = "";
+	public string Name { get; set; } = "";
+	public string Group { get; set; } = "";
+
+	/// <summary>base, tile, rainviewer, geojson or meshtastic.</summary>
+	public string Kind { get; set; } = "tile";
+
+	public string Url { get; set; } = "";
+	public string? Subdomains { get; set; }
+	public string? Attribution { get; set; }
+	public string? Style { get; set; }
+	public double? Opacity { get; set; }
+	public int? MaxNativeZoom { get; set; }
+	public int? ZIndex { get; set; }
+
+	/// <summary>Only fetch data when the map is zoomed in at least this far.</summary>
+	public int? MinZoom { get; set; }
+
+	/// <summary>How often live data is reloaded while the layer is on.</summary>
+	public int? RefreshSeconds { get; set; }
+
+	/// <summary>The URL contains {bbox}, or the data is filtered to the visible area.</summary>
+	public bool UsesBbox { get; set; }
+
+	/// <summary>Name of the API key this layer needs (for example OpenWeatherMap).</summary>
+	public string? RequiresKey { get; set; }
+
+	public bool DefaultOn { get; set; }
+
+	[JsonIgnore] public bool IsBase => Kind == "base";
+}
+
+public sealed class LayerCatalog
+{
+	public string? Comment { get; set; }
+	public List<LayerDefinition> Layers { get; set; } = new();
+}
+
+/// <summary>What the map page needs to draw a raster layer.</summary>
+public sealed class TileLayerSpec
+{
+	public string Id { get; set; } = "";
+	public string Url { get; set; } = "";
+	public string Group { get; set; } = "";
+	public string? Subdomains { get; set; }
+	public string? Attribution { get; set; }
+	public double? Opacity { get; set; }
+	public int? MaxNativeZoom { get; set; }
+	public int? ZIndex { get; set; }
+}
+
+/// <summary>Optional settings bundled with the app (Resources/Raw/appsettings.json).</summary>
+public sealed class BundledSettings
+{
+	public string? OpenWeatherMapApiKey { get; set; }
+	public string? MeshtasticNodesUrl { get; set; }
+}
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web,
+	DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+	ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip,
+	AllowTrailingCommas = true)]
+[JsonSerializable(typeof(LayerCatalog))]
+[JsonSerializable(typeof(TileLayerSpec))]
+[JsonSerializable(typeof(BundledSettings))]
+internal sealed partial class MapPolyJsonContext : JsonSerializerContext
+{
+}

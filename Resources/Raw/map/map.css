@@ -1,0 +1,10 @@
+html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #1b232b; }
+.leaflet-popup-content { font: 13px/1.35 system-ui, sans-serif; margin: 10px 12px; max-width: 260px; }
+.leaflet-popup-content h3 { margin: 0 0 4px 0; font-size: 14px; }
+.leaflet-popup-content table { border-collapse: collapse; }
+.leaflet-popup-content td { padding: 1px 6px 1px 0; vertical-align: top; }
+.leaflet-popup-content td.k { color: #666; white-space: nowrap; }
+.leaflet-popup-content .desc { max-height: 140px; overflow-y: auto; white-space: pre-wrap; font-size: 12px; margin-top: 6px; }
+.mesh-label { background: rgba(20,30,25,.75); color: #b9ffd1; border: none; box-shadow: none; font: 11px system-ui, sans-serif; padding: 1px 4px; }
+.mesh-label::before { display: none; }
+.leaflet-control-attribution { font-size: 10px; }

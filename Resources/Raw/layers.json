@@ -1,0 +1,237 @@
+{
+  "comment": "MapPoly layer catalog. Add, remove or reorder layers here; the app builds its Layers panel from this file. See docs/LAYERS.md for the fields.",
+  "layers": [
+    {
+      "id": "osm",
+      "name": "OpenStreetMap",
+      "group": "Base maps",
+      "kind": "base",
+      "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "attribution": "&copy; OpenStreetMap contributors",
+      "maxNativeZoom": 19,
+      "defaultOn": true
+    },
+    {
+      "id": "esri-imagery",
+      "name": "Satellite imagery (Esri)",
+      "group": "Base maps",
+      "kind": "base",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      "attribution": "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+      "maxNativeZoom": 19
+    },
+    {
+      "id": "esri-topo",
+      "name": "Topographic (Esri)",
+      "group": "Base maps",
+      "kind": "base",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+      "attribution": "&copy; Esri and contributors",
+      "maxNativeZoom": 19
+    },
+    {
+      "id": "usgs-topo",
+      "name": "USGS Topo (US)",
+      "group": "Base maps",
+      "kind": "base",
+      "url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+      "attribution": "USGS The National Map",
+      "maxNativeZoom": 16
+    },
+    {
+      "id": "opentopomap",
+      "name": "OpenTopoMap",
+      "group": "Base maps",
+      "kind": "base",
+      "url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+      "subdomains": "abc",
+      "attribution": "&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)",
+      "maxNativeZoom": 17
+    },
+    {
+      "id": "carto-dark",
+      "name": "Dark (CARTO)",
+      "group": "Base maps",
+      "kind": "base",
+      "url": "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+      "subdomains": "abcd",
+      "attribution": "&copy; OpenStreetMap contributors &copy; CARTO",
+      "maxNativeZoom": 20
+    },
+
+    {
+      "id": "esri-roads",
+      "name": "Roads",
+      "group": "Map overlays",
+      "kind": "tile",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+      "attribution": "&copy; Esri",
+      "maxNativeZoom": 19,
+      "zIndex": 380
+    },
+    {
+      "id": "esri-labels",
+      "name": "Place names and borders",
+      "group": "Map overlays",
+      "kind": "tile",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      "attribution": "&copy; Esri",
+      "maxNativeZoom": 19,
+      "zIndex": 390
+    },
+
+    {
+      "id": "radar-us",
+      "name": "Radar, US (NEXRAD)",
+      "group": "Weather",
+      "kind": "tile",
+      "url": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t={t}",
+      "attribution": "Radar: Iowa Environmental Mesonet / NWS",
+      "opacity": 0.7,
+      "maxNativeZoom": 12,
+      "zIndex": 320,
+      "refreshSeconds": 300,
+      "defaultOn": true
+    },
+    {
+      "id": "radar-global",
+      "name": "Radar, worldwide (RainViewer)",
+      "group": "Weather",
+      "kind": "rainviewer",
+      "url": "https://api.rainviewer.com/public/weather-maps.json",
+      "attribution": "Radar: RainViewer",
+      "opacity": 0.7,
+      "maxNativeZoom": 7,
+      "zIndex": 321,
+      "refreshSeconds": 600
+    },
+    {
+      "id": "nws-alerts",
+      "name": "Weather warnings and watches (NWS)",
+      "group": "Weather",
+      "kind": "geojson",
+      "style": "nwsAlerts",
+      "url": "https://api.weather.gov/alerts/active?status=actual",
+      "attribution": "Alerts: National Weather Service",
+      "refreshSeconds": 180,
+      "zIndex": 410,
+      "defaultOn": true
+    },
+    {
+      "id": "spc-day1",
+      "name": "Severe storm outlook, today (SPC)",
+      "group": "Weather",
+      "kind": "geojson",
+      "style": "spcOutlook",
+      "url": "https://www.spc.noaa.gov/products/outlook/day1otlk_cat.nolyr.geojson",
+      "attribution": "Outlook: NOAA Storm Prediction Center",
+      "refreshSeconds": 1800,
+      "zIndex": 405
+    },
+    {
+      "id": "owm-temp",
+      "name": "Temperature (OpenWeatherMap)",
+      "group": "Weather",
+      "kind": "tile",
+      "url": "https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid={apiKey}",
+      "requiresKey": "OpenWeatherMap",
+      "attribution": "Weather: OpenWeatherMap",
+      "opacity": 0.6,
+      "maxNativeZoom": 18,
+      "zIndex": 310,
+      "refreshSeconds": 1800
+    },
+    {
+      "id": "owm-wind",
+      "name": "Wind speed (OpenWeatherMap)",
+      "group": "Weather",
+      "kind": "tile",
+      "url": "https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid={apiKey}",
+      "requiresKey": "OpenWeatherMap",
+      "attribution": "Weather: OpenWeatherMap",
+      "opacity": 0.6,
+      "maxNativeZoom": 18,
+      "zIndex": 311,
+      "refreshSeconds": 1800
+    },
+    {
+      "id": "owm-clouds",
+      "name": "Clouds (OpenWeatherMap)",
+      "group": "Weather",
+      "kind": "tile",
+      "url": "https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid={apiKey}",
+      "requiresKey": "OpenWeatherMap",
+      "attribution": "Weather: OpenWeatherMap",
+      "opacity": 0.6,
+      "maxNativeZoom": 18,
+      "zIndex": 312,
+      "refreshSeconds": 1800
+    },
+    {
+      "id": "owm-precip",
+      "name": "Precipitation (OpenWeatherMap)",
+      "group": "Weather",
+      "kind": "tile",
+      "url": "https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid={apiKey}",
+      "requiresKey": "OpenWeatherMap",
+      "attribution": "Weather: OpenWeatherMap",
+      "opacity": 0.6,
+      "maxNativeZoom": 18,
+      "zIndex": 313,
+      "refreshSeconds": 1800
+    },
+
+    {
+      "id": "fire-incidents",
+      "name": "Wildfire incidents (US, NIFC)",
+      "group": "Fire",
+      "kind": "geojson",
+      "style": "fireIncident",
+      "url": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=1%3D1&outFields=*&geometry={bbox}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&f=geojson",
+      "usesBbox": true,
+      "attribution": "Fires: NIFC WFIGS",
+      "refreshSeconds": 600,
+      "zIndex": 430,
+      "defaultOn": true
+    },
+    {
+      "id": "fire-perimeters",
+      "name": "Wildfire perimeters (US, NIFC)",
+      "group": "Fire",
+      "kind": "geojson",
+      "style": "firePerimeter",
+      "url": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=1%3D1&outFields=*&geometry={bbox}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&geometryPrecision=5&f=geojson",
+      "usesBbox": true,
+      "minZoom": 5,
+      "attribution": "Perimeters: NIFC WFIGS",
+      "refreshSeconds": 900,
+      "zIndex": 415
+    },
+    {
+      "id": "fire-hotspots",
+      "name": "Satellite heat spots (VIIRS)",
+      "group": "Fire",
+      "kind": "geojson",
+      "style": "hotspot",
+      "url": "https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Satellite_VIIRS_Thermal_Hotspots_and_Fire_Activity/FeatureServer/0/query?where=1%3D1&outFields=*&geometry={bbox}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&resultRecordCount=4000&f=geojson",
+      "usesBbox": true,
+      "minZoom": 5,
+      "attribution": "Hotspots: NASA FIRMS via Esri Living Atlas",
+      "refreshSeconds": 900,
+      "zIndex": 425
+    },
+
+    {
+      "id": "meshtastic",
+      "name": "Meshtastic nodes",
+      "group": "Meshtastic",
+      "kind": "meshtastic",
+      "url": "https://meshmap.net/nodes.json",
+      "usesBbox": true,
+      "attribution": "Nodes: meshmap.net (public MQTT)",
+      "refreshSeconds": 300,
+      "zIndex": 440,
+      "defaultOn": true
+    }
+  ]
+}

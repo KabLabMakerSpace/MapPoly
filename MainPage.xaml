@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MapPoly.MainPage"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="#1B232B">
+
+	<Grid>
+		<!-- The map itself is a Leaflet page (Resources/Raw/map) hosted in a WebView. -->
+		<WebView x:Name="Map" />
+
+		<!-- Status, top left -->
+		<Border HorizontalOptions="Start" VerticalOptions="Start" Margin="10,12,0,0" Padding="10,6"
+		        BackgroundColor="#CC10171D" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+		        InputTransparent="True">
+			<Label x:Name="StatusLabel" Text="Loading map…" TextColor="#E6EEF3" FontSize="12" />
+		</Border>
+
+		<!-- Buttons, top right -->
+		<HorizontalStackLayout HorizontalOptions="End" VerticalOptions="Start" Margin="0,8,10,0" Spacing="8">
+			<Button x:Name="LocateButton" Text="◎" FontSize="20" WidthRequest="48" HeightRequest="44" Padding="0"
+			        CornerRadius="22" BackgroundColor="#E61E88E5" TextColor="White" Clicked="OnLocateClicked"
+			        SemanticProperties.Description="Show my location" />
+			<Button x:Name="LayersButton" Text="Layers" HeightRequest="44" CornerRadius="22" Padding="16,0"
+			        BackgroundColor="#E60B3D5C" TextColor="White" FontAttributes="Bold" Clicked="OnLayersClicked" />
+		</HorizontalStackLayout>
+
+		<!-- Layer panel -->
+		<Border x:Name="LayerPanel" IsVisible="False" HorizontalOptions="End" VerticalOptions="Fill"
+		        WidthRequest="310" Margin="0,62,8,10" Padding="0"
+		        BackgroundColor="#F2FFFFFF" Stroke="#330B3D5C" StrokeThickness="1" StrokeShape="RoundRectangle 14">
+			<Grid RowDefinitions="Auto,*,Auto">
+				<Grid Padding="14,10,8,4" ColumnDefinitions="*,Auto">
+					<Label Text="Layers" FontSize="18" FontAttributes="Bold" TextColor="#0B3D5C" VerticalOptions="Center" />
+					<Button Grid.Column="1" Text="✕" FontSize="16" WidthRequest="40" HeightRequest="40" Padding="0"
+					        BackgroundColor="Transparent" TextColor="#0B3D5C" Clicked="OnLayersClicked" />
+				</Grid>
+				<ScrollView Grid.Row="1">
+					<VerticalStackLayout x:Name="LayerList" Padding="14,0,10,10" Spacing="2" />
+				</ScrollView>
+				<HorizontalStackLayout Grid.Row="2" Padding="10,6,10,10" Spacing="8" HorizontalOptions="End">
+					<Button Text="Refresh now" Clicked="OnRefreshClicked" BackgroundColor="#E8EEF2" TextColor="#0B3D5C" />
+					<Button Text="Settings" Clicked="OnSettingsClicked" BackgroundColor="#0B3D5C" TextColor="White" />
+				</HorizontalStackLayout>
+			</Grid>
+		</Border>
+	</Grid>
+</ContentPage>

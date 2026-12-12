@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DS_Store
+*.keystore
+*.jks
