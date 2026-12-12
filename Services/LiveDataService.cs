@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
@@ -50,6 +51,8 @@ public sealed class LiveDataService
 
 	// ---------------------------------------------------------------- GeoJSON layers
 
+	static readonly Regex SincePattern = new(@"\{since:(\d{1,5})h\}", RegexOptions.CultureInvariant);
+
 	public async Task<GeoJsonResult> GetGeoJsonAsync(LayerDefinition layer, MapView view, CancellationToken ct)
 	{
 		if (layer.Kind == "meshtastic")
@@ -58,6 +61,10 @@ public sealed class LiveDataService
 			return await GetStationsAsync(layer, view, ct);
 
 		var url = layer.Url.Replace("{bbox}", Uri.EscapeDataString(view.ToBboxParameter()), StringComparison.Ordinal);
+		// {since:24h} = that many hours ago, as a UTC time, for services that take a start time.
+		url = SincePattern.Replace(url, m => Uri.EscapeDataString(
+			DateTimeOffset.UtcNow.AddHours(-int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))
+				.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)));
 		using var request = new HttpRequestMessage(HttpMethod.Get, url);
 		request.Headers.Accept.ParseAdd("application/geo+json, application/json;q=0.9");
 		using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);

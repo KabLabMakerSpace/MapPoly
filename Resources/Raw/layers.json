@@ -324,6 +324,27 @@
     },
 
     {
+      "id": "earthquakes",
+      "name": "Earthquakes, magnitude 3.5 and up (past 7 days)",
+      "group": "Earthquakes",
+      "kind": "geojson",
+      "style": "earthquake",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=3.5&orderby=time&limit=2000&starttime={since:168h}",
+      "attribution": "Earthquakes: USGS",
+      "refreshSeconds": 300,
+      "zIndex": 440,
+      "legend": {
+        "title": "Earthquakes by age",
+        "stops": [
+          { "label": "1 h", "color": "#D50000" },
+          { "label": "1 day", "color": "#FF6D00" },
+          { "label": "7 days", "color": "#FFD600" }
+        ],
+        "note": "Bigger circles are stronger quakes. Tap one for details."
+      }
+    },
+
+    {
       "id": "meshtastic",
       "name": "Meshtastic nodes",
       "group": "Meshtastic",

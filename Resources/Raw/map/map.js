@@ -213,6 +213,31 @@
                 ['Fire power (MW)', p.frp], ['Confidence', p.confidence], ['Satellite', p.satellite]]);
       }
     },
+    earthquake: {
+      point: function (f, latlng) {
+        var p = f.properties || {};
+        var mag = isNum(p.mag) ? p.mag : 3.5;
+        var hours = isNum(p.time) ? (Date.now() - p.time) / 3600000 : 999;
+        var c = hours <= 1 ? '#D50000' : hours <= 24 ? '#FF6D00' : '#FFD600';
+        return L.circleMarker(latlng, {
+          radius: Math.max(4, Math.min(26, 3 + (mag - 3) * 3.2)), color: '#3E2723', weight: 1,
+          fillColor: c, fillOpacity: 0.75, renderer: pointRenderer, pane: 'points'
+        });
+      },
+      popup: function (p, f) {
+        var depth = f && f.geometry && f.geometry.coordinates && f.geometry.coordinates[2];
+        return '<h3>' + esc(isNum(p.mag) ? 'M ' + p.mag.toFixed(1) : 'Earthquake') + '</h3>' +
+          rows([['Where', p.place],
+                ['When', isNum(p.time) ? fmtDate(p.time) + ' (' + ago(p.time / 1000) + ')' : null],
+                ['Depth', isNum(depth) ? Math.round(depth) + ' km (' + Math.round(depth * 0.621371) + ' mi)' : null],
+                ['Felt reports', isNum(p.felt) && p.felt > 0 ? p.felt : null],
+                ['Alert level', p.alert],
+                ['Tsunami', p.tsunami === 1 ? 'Possible, check official warnings' : null],
+                ['Status', p.status]]) +
+          (typeof p.url === 'string' && p.url.indexOf('https://earthquake.usgs.gov/') === 0
+            ? '<p><a href="' + esc(p.url) + '" target="_blank" rel="noopener">USGS event page</a></p>' : '');
+      }
+    },
     stations: {
       point: function (f, latlng) {
         var p = f.properties || {};
@@ -331,7 +356,7 @@
         },
         onEachFeature: function (f, l) {
           var p = f.properties || {};
-          l.bindPopup(function () { return (s.popup || genericPopup)(p); }, { maxWidth: 280 });
+          l.bindPopup(function () { return (s.popup || genericPopup)(p, f); }, { maxWidth: 280 });
         },
         attribution: attribution || '',
         renderer: polyRenderer,

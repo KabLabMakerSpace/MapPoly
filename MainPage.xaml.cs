@@ -40,6 +40,7 @@ public partial class MainPage : ContentPage
 	public MainPage(LayerCatalogService catalog, AppSettings settings, LiveDataService data)
 	{
 		InitializeComponent();
+		Map.Navigating += OnMapNavigating;
 		_catalog = catalog;
 		_settings = settings;
 		_data = data;
@@ -481,4 +482,17 @@ public partial class MainPage : ContentPage
 			MaxNativeZoom = def.MaxNativeZoom,
 			ZIndex = def.ZIndex,
 		}, MapPolyJsonContext.Default.TileLayerSpec);
+
+	/// <summary>
+	/// Links in popups (for example a USGS event page) open in the phone's browser,
+	/// so the map page itself is never replaced.
+	/// </summary>
+	void OnMapNavigating(object? sender, WebNavigatingEventArgs e)
+	{
+		if (!_mapReady)
+			return;
+		e.Cancel = true;
+		if (Uri.TryCreate(e.Url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+			_ = Launcher.Default.OpenAsync(uri);
+	}
 }
