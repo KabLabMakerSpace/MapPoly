@@ -191,6 +191,7 @@ public sealed class LiveDataService
 	// MADIS can take a minute or more to answer, longer than the shared client allows.
 	static readonly HttpClient SlowHttp = CreateSlowHttpClient();
 	static readonly Regex HtmlTag = new("<[^>]*>", RegexOptions.CultureInvariant);
+	static readonly Regex MadisDate = new(@"^\d{2}/\d{2}/\d{4}$", RegexOptions.CultureInvariant);
 
 	static HttpClient CreateSlowHttpClient()
 	{
@@ -218,7 +219,8 @@ public sealed class LiveDataService
 			.Replace("{north}", box[3], StringComparison.Ordinal);
 		var text = await SlowHttp.GetStringAsync(url, ct);
 
-		var points = ParseMadisCsv(text);
+		var requested = Regex.Matches(layer.Url, @"[?&]nvars=([A-Za-z0-9]+)").Select(m => m.Groups[1].Value).ToList();
+		var points = ParseMadisCsv(text, requested);
 		const int maxOnMap = 3000;
 		var features = new JsonArray();
 		foreach (var p in points)
@@ -251,22 +253,44 @@ public sealed class LiveDataService
 	/// columns are found by name. Missing values are -99999. Units are SI: K, m/s, Pa, m.
 	/// Keeps the newest report per station.
 	/// </summary>
-	static List<StationPoint> ParseMadisCsv(string text)
+	static List<StationPoint> ParseMadisCsv(string text, IReadOnlyList<string> requestedVars)
 	{
-		text = HtmlTag.Replace(text, "");
-		var lines = text.Replace("\r", "", StringComparison.Ordinal).Split('\n');
-		var headerAt = Array.FindIndex(lines, l => l.TrimStart().StartsWith("STAID", StringComparison.Ordinal));
-		if (headerAt < 0)
+		// Work on comma-separated cells across the whole reply, so it doesn't matter whether
+		// records sit on their own lines. Every record starts with a station id followed by a date.
+		text = HtmlTag.Replace(text, " ");
+		var tokens = text.Replace("\r", "", StringComparison.Ordinal).Replace('\n', ',').Split(',')
+			.Select(t => t.Trim()).ToArray();
+		static bool IsDate(string t) => MadisDate.IsMatch(t);
+
+		var recordStarts = new List<int>();
+		for (var i = 0; i + 1 < tokens.Length; i++)
+			if (tokens[i].Length > 0 && IsDate(tokens[i + 1]))
+				recordStarts.Add(i);
+
+		string[] header;
+		var headerAt = Array.FindIndex(tokens, t => t.EndsWith("STAID", StringComparison.Ordinal));
+		if (headerAt >= 0)
+		{
+			var stop = recordStarts.FirstOrDefault(i => i > headerAt, tokens.Length);
+			header = tokens[headerAt..stop].Where(t => t.Length > 0).ToArray();
+			header[0] = "STAID";
+		}
+		else
+		{
+			// CSV without a header line: the columns are the fixed ones, then the variables asked for.
+			header = ["STAID", "OBDATE", "OBTIME", "PVDR", "SUBPVDR", .. requestedVars];
+		}
+
+		if (recordStarts.Count == 0)
 		{
 			var gist = Regex.Replace(text, @"\s+", " ").Trim();
-			if (gist.Length == 0 || gist.Contains("No observations", StringComparison.OrdinalIgnoreCase)
+			if (headerAt >= 0 || gist.Length == 0 || gist.Contains("No observations", StringComparison.OrdinalIgnoreCase)
 				|| gist.Contains("no data", StringComparison.OrdinalIgnoreCase))
 				return [];
 			// Show the start of the reply in the layer's status line, so a problem can be read off the phone.
 			throw new InvalidOperationException("MADIS replied: " + (gist.Length > 70 ? gist[..70] + "…" : gist));
 		}
 
-		var header = lines[headerAt].Split(',').Select(h => h.Trim()).ToArray();
 		int Col(string name) => Array.IndexOf(header, name);
 		int iId = Col("STAID"), iDate = Col("OBDATE"), iTime = Col("OBTIME"), iLat = Col("LAT"), iLon = Col("LON"),
 			iT = Col("T"), iTd = Col("TD"), iRh = Col("RH"), iDd = Col("DD"), iFf = Col("FF"), iGust = Col("FFGUST"),
@@ -275,12 +299,12 @@ public sealed class LiveDataService
 			throw new InvalidOperationException("MADIS reply is missing station positions");
 
 		var newest = new Dictionary<string, (DateTimeOffset When, StationPoint Point)>(StringComparer.Ordinal);
-		for (var i = headerAt + 1; i < lines.Length; i++)
+		foreach (var startAt in recordStarts)
 		{
-			var cells = lines[i].Split(',');
-			if (cells.Length < header.Length - 1)
+			if (startAt + iLon >= tokens.Length || startAt + iLat >= tokens.Length)
 				continue;
-			string Cell(int idx) => idx >= 0 && idx < cells.Length ? cells[idx].Trim() : "";
+			var cells = tokens.AsSpan(startAt, Math.Min(header.Length, tokens.Length - startAt)).ToArray();
+			string Cell(int idx) => idx >= 0 && idx < cells.Length ? cells[idx] : "";
 			double? Num(int idx)
 			{
 				if (!double.TryParse(Cell(idx), NumberStyles.Float, CultureInfo.InvariantCulture, out var v)

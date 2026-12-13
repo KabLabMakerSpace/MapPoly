@@ -214,7 +214,7 @@
       "group": "Weather",
       "kind": "madis",
       "style": "stations",
-      "url": "https://madis-data.ncep.noaa.gov/madisPublic1/cgi-bin/madisXmlPublicDir?rdr=&time=0&minbck=-59&minfwd=0&recwin=4&timefilter=1&dfltrsel=1&latll={south}&lonll={west}&latur={north}&lonur={east}&stanam=&stasel=0&pvdrsel=1&pvd=APRSWXNET&varsel=1&qctype=0&qcsel=0&xml=2&csvmiss=0&nvars=LAT&nvars=LON&nvars=ELEV&nvars=T&nvars=TD&nvars=RH&nvars=DD&nvars=FF&nvars=FFGUST&nvars=ALTSE&nvars=PCP1H",
+      "url": "https://madis-data.ncep.noaa.gov/madisPublic1/cgi-bin/madisXmlPublicDir?rdr=&time=0&minbck=-59&minfwd=0&recwin=4&timefilter=1&dfltrsel=1&latll={south}&lonll={west}&latur={north}&lonur={east}&stanam=&stasel=0&pvdrsel=1&pvd=APRSWXNET&varsel=1&qctype=0&qcsel=0&xml=5&csvmiss=0&nvars=LAT&nvars=LON&nvars=ELEV&nvars=T&nvars=TD&nvars=RH&nvars=DD&nvars=FF&nvars=FFGUST&nvars=ALTSE&nvars=PCP1H",
       "attribution": "CWOP stations: NOAA MADIS",
       "usesBbox": true,
       "minZoom": 7,
