@@ -7,6 +7,7 @@
     zoomControl: false,
     worldCopyJump: true,
     preferCanvas: true,
+    closePopupOnClick: false,   // taps are handled below, see "Taps"
     minZoom: 2
   }).setView([39.5, -98.35], 4);
 
@@ -47,9 +48,21 @@
   pane('tilesRef', 300);
   pane('polys', 410);
   pane('points', 450);
-  map.getPane('polys').style.pointerEvents = 'auto';
-  var polyRenderer = L.canvas({ pane: 'polys', padding: 0.5, tolerance: 4 });
-  var pointRenderer = L.canvas({ pane: 'points', padding: 0.5, tolerance: 6 });
+  // All data shapes share ONE canvas. A canvas covers the whole map and takes every tap
+  // that lands on it, so a second canvas stacked above (for points, or for your location)
+  // would swallow taps meant for the shapes below it. Points are kept drawn above areas
+  // with keepPointsOnTop(). The tolerance makes small circles easy to hit with a finger.
+  var dataRenderer = L.canvas({ pane: 'points', padding: 0.5, tolerance: 10 });
+  var polyRenderer = dataRenderer;
+  var pointRenderer = dataRenderer;
+  function keepPointsOnTop() {
+    Object.keys(layers).forEach(function (id) {
+      var lyr = layers[id];
+      if (lyr._mpKind !== 'geojson') return;
+      lyr.eachLayer(function (l) { if (l instanceof L.CircleMarker) l.bringToFront(); });
+    });
+    if (here) here.marker.bringToFront();
+  }
 
   var base = null;
   var layers = {};          // id -> Leaflet layer
@@ -356,16 +369,21 @@
         },
         onEachFeature: function (f, l) {
           var p = f.properties || {};
-          l.bindPopup(function () { return (s.popup || genericPopup)(p, f); }, { maxWidth: 280 });
+          l._mpPopup = function () { return (s.popup || genericPopup)(p, f); };
         },
         attribution: attribution || '',
         renderer: polyRenderer,
         pane: 'polys'
       });
       layer._mpKind = 'geojson';
+      // Leaflet's own canvas tap handling is off for data shapes; see "Taps".
+      layer.eachLayer(function (l) { l.options.interactive = false; });
       layer.addTo(map);
       if (old) map.removeLayer(old);    // swap after the new data is on screen, so nothing flickers
       layers[id] = layer;
+      var hasAreas = false;
+      layer.eachLayer(function (l) { if (!(l instanceof L.CircleMarker)) hasAreas = true; });
+      if (hasAreas) keepPointsOnTop();
       return String(data.features ? data.features.length : 0);
     },
 
@@ -386,9 +404,10 @@
       if (!here) {
         here = {
           circle: L.circle(ll, { radius: accuracy || 0, color: '#1E88E5', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map),
-          marker: L.circleMarker(ll, { radius: 7, color: '#FFFFFF', weight: 2.5, fillColor: '#1E88E5', fillOpacity: 1, pane: 'points' })
-            .bindPopup('You are here').addTo(map)
+          marker: L.circleMarker(ll, { radius: 7, color: '#FFFFFF', weight: 2.5, fillColor: '#1E88E5', fillOpacity: 1,
+                                       interactive: false, renderer: dataRenderer, pane: 'points' }).addTo(map)
         };
+        here.marker._mpPopup = function () { return '<h3>You are here</h3>'; };
       } else {
         here.circle.setLatLng(ll).setRadius(accuracy || 0);
         here.marker.setLatLng(ll);
@@ -415,6 +434,84 @@
               c.lat.toFixed(5), c.lng.toFixed(5)].join(',');
     }
   };
+
+  // ---------- Taps ----------
+  // Popups open from our own tap handling instead of Leaflet's click events on the canvas.
+  // On phones those clicks were not reaching the shapes, so tapping a circle did nothing.
+  // A tap is a short press that barely moves; pans, pinches and long presses are ignored.
+  var TAP_SLOP = 14;   // extra pixels around a circle that still count as a hit
+
+  function hitTest(containerPoint) {
+    var lp = map.containerPointToLayerPoint(containerPoint);
+    var best = null, bestDist = Infinity, area = null;
+    function check(l) {
+      if (l instanceof L.LayerGroup) {   // a feature made of several shapes
+        l.eachLayer(function (c) { if (!c._mpPopup) c._mpPopup = l._mpPopup; check(c); });
+        return;
+      }
+      if (l instanceof L.CircleMarker) {
+        if (!l._point) return;
+        var d = l._point.distanceTo(lp);
+        if (d <= (l._radius || 0) + TAP_SLOP && d < bestDist) { best = l; bestDist = d; }
+      } else if (!best && l._containsPoint && l._pxBounds) {
+        try { if (l._containsPoint(lp)) area = l; } catch (err) { /* shape not drawn yet */ }
+      }
+    }
+    Object.keys(layers).forEach(function (id) {
+      var lyr = layers[id];
+      if (lyr._mpKind === 'geojson') lyr.eachLayer(check);
+    });
+    if (here) check(here.marker);
+    return best || area;
+  }
+
+  function popupHtml(l) {
+    try { return l._mpPopup ? l._mpPopup() : null; }
+    catch (err) { return '<h3>Details</h3><p>' + esc(err && err.message) + '</p>'; }
+  }
+
+  function handleTap(containerPoint) {
+    var hit = hitTest(containerPoint);
+    if (!hit) { map.closePopup(); return; }
+    var html = popupHtml(hit);
+    if (!html) { map.closePopup(); return; }
+    var at = hit instanceof L.CircleMarker ? hit.getLatLng() : map.containerPointToLatLng(containerPoint);
+    L.popup({ maxWidth: 280, autoPanPadding: [16, 70] }).setLatLng(at).setContent(html).openOn(map);
+  }
+
+  (function wireTaps() {
+    var box = map.getContainer();
+    var start = null;
+    function ignore(target) {
+      return target && target.closest && target.closest('.leaflet-control-container, .leaflet-popup');
+    }
+    function down(x, y, target) { start = ignore(target) ? null : { x: x, y: y, t: Date.now() }; }
+    function up(x, y) {
+      var s0 = start; start = null;
+      if (!s0) return;
+      if (Math.abs(x - s0.x) + Math.abs(y - s0.y) > 12 || Date.now() - s0.t > 700) return;
+      handleTap(map.mouseEventToContainerPoint({ clientX: x, clientY: y }));
+    }
+    if (window.PointerEvent) {
+      box.addEventListener('pointerdown', function (e) {
+        if (!e.isPrimary) { start = null; return; }   // second finger: a pinch, not a tap
+        down(e.clientX, e.clientY, e.target);
+      }, true);
+      box.addEventListener('pointerup', function (e) { if (e.isPrimary) up(e.clientX, e.clientY); }, true);
+      box.addEventListener('pointercancel', function () { start = null; }, true);
+    } else {
+      box.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) { start = null; return; }
+        down(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, true);
+      box.addEventListener('touchend', function (e) {
+        var t = e.changedTouches && e.changedTouches[0];
+        if (t) up(t.clientX, t.clientY);
+      }, true);
+      box.addEventListener('mousedown', function (e) { down(e.clientX, e.clientY, e.target); }, true);
+      box.addEventListener('mouseup', function (e) { up(e.clientX, e.clientY); }, true);
+    }
+  })();
 
   window.MapPoly = api;
   api.ready = true;
