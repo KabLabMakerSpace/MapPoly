@@ -34,7 +34,7 @@ public partial class MainPage : ContentPage
 		public Switch? Toggle { get; set; }
 		public RadioButton? Radio { get; set; }
 
-		public bool IsData => Def.Kind is "geojson" or "meshtastic" or "stations";
+		public bool IsData => Def.Kind is "geojson" or "meshtastic" or "stations" or "madis";
 	}
 
 	public MainPage(LayerCatalogService catalog, AppSettings settings, LiveDataService data)
@@ -381,6 +381,7 @@ public partial class MainPage : ContentPage
 				case "geojson":
 				case "meshtastic":
 				case "stations":
+				case "madis":
 				{
 					if (def.MinZoom is { } minZoom && view.Zoom < minZoom)
 					{

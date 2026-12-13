@@ -207,6 +207,58 @@
         "note": "Zoom in to see readings. Tap a station for details."
       }
     },
+
+    {
+      "id": "cwop",
+      "name": "Citizen weather stations (CWOP)",
+      "group": "Weather",
+      "kind": "madis",
+      "style": "stations",
+      "url": "https://madis-data.ncep.noaa.gov/madisPublic1/cgi-bin/madisXmlPublicDir?rdr=&time=0&minbck=-59&minfwd=0&recwin=3&timefilter=0&dfltrsel=1&latll={south}&lonll={west}&latur={north}&lonur={east}&stanam=&stasel=0&pvdrsel=1&pvd=APRSWXNET&varsel=1&qctype=0&qcsel=0&xml=2&csvmiss=0&nvars=LAT&nvars=LON&nvars=ELEV&nvars=T&nvars=TD&nvars=RH&nvars=DD&nvars=FF&nvars=FFGUST&nvars=ALTSE&nvars=PCP1H",
+      "attribution": "CWOP stations: NOAA MADIS",
+      "usesBbox": true,
+      "minZoom": 7,
+      "refreshSeconds": 600,
+      "zIndex": 447,
+      "legend": {
+        "title": "Station temperature (°F)",
+        "stops": [
+          {
+            "label": "<0",
+            "color": "#6A3D9A"
+          },
+          {
+            "label": "0",
+            "color": "#1F78B4"
+          },
+          {
+            "label": "20",
+            "color": "#A6CEE3"
+          },
+          {
+            "label": "32",
+            "color": "#B2DF8A"
+          },
+          {
+            "label": "50",
+            "color": "#FFFF99"
+          },
+          {
+            "label": "70",
+            "color": "#FDBF6F"
+          },
+          {
+            "label": "85",
+            "color": "#FF7F00"
+          },
+          {
+            "label": "95+",
+            "color": "#E31A1C"
+          }
+        ],
+        "note": "Zoom in to see readings. Tap a station for details."
+      }
+    },
     {
       "id": "nws-alerts",
       "name": "Weather warnings and watches (NWS)",

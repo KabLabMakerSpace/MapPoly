@@ -285,6 +285,7 @@
                 ['Snow today', isNum(p.snow) && p.snow > 0 ? p.snow + ' in' : null],
                 ['Snow depth', isNum(p.snowd) && p.snowd > 0 ? p.snowd + ' in' : null],
                 ['Visibility', isNum(p.vsby) ? p.vsby + ' mi' : null],
+                ['Elevation', isNum(p.elev_ft) ? p.elev_ft + ' ft' : null],
                 ['Pressure', isNum(p.alti) ? p.alti.toFixed(2) + ' inHg' : null],
                 ['Weather', p.wxcodes],
                 ['Road surface', isNum(p.tsf0) ? Math.round(p.tsf0) + ' °F' : null]]);

@@ -59,6 +59,8 @@ public sealed class LiveDataService
 			return await GetMeshtasticAsync(layer, view, ct);
 		if (layer.Kind == "stations")
 			return await GetStationsAsync(layer, view, ct);
+		if (layer.Kind == "madis")
+			return await GetMadisAsync(layer, view, ct);
 
 		var url = layer.Url.Replace("{bbox}", Uri.EscapeDataString(view.ToBboxParameter()), StringComparison.Ordinal);
 		// {since:24h} = that many hours ago, as a UTC time, for services that take a start time.
@@ -182,6 +184,139 @@ public sealed class LiveDataService
 		var fc = new JsonObject { ["type"] = "FeatureCollection", ["features"] = features };
 		var status = $"{features.Count:N0} here, {cached.Points.Count:N0} reporting";
 		return new GeoJsonResult(Encoding.UTF8.GetBytes(fc.ToJsonString()), features.Count, status);
+	}
+
+	// ---------------------------------------------------------------- CWOP (NOAA MADIS)
+
+	// MADIS can take a minute or more to answer, longer than the shared client allows.
+	static readonly HttpClient SlowHttp = CreateSlowHttpClient();
+	static readonly Regex HtmlTag = new("<[^>]*>", RegexOptions.CultureInvariant);
+
+	static HttpClient CreateSlowHttpClient()
+	{
+		var http = CreateHttpClient();
+		http.Timeout = TimeSpan.FromSeconds(150);
+		return http;
+	}
+
+	/// <summary>
+	/// Citizen Weather Observer Program stations from NOAA MADIS's public surface query
+	/// (provider APRSWXNET, which MADIS lists as unrestricted). The area asked for is the
+	/// visible map plus a margin. Readings are converted to the units the stations style uses.
+	/// Placeholders in the URL: {south} {west} {north} {east}.
+	/// </summary>
+	async Task<GeoJsonResult> GetMadisAsync(LayerDefinition layer, MapView view, CancellationToken ct)
+	{
+		var box = view.ToBboxParameter().Split(',');   // west,south,east,north
+		var url = layer.Url
+			.Replace("{west}", box[0], StringComparison.Ordinal)
+			.Replace("{south}", box[1], StringComparison.Ordinal)
+			.Replace("{east}", box[2], StringComparison.Ordinal)
+			.Replace("{north}", box[3], StringComparison.Ordinal);
+		var text = await SlowHttp.GetStringAsync(url, ct);
+
+		var points = ParseMadisCsv(text);
+		const int maxOnMap = 3000;
+		var features = new JsonArray();
+		foreach (var p in points)
+		{
+			if (features.Count >= maxOnMap)
+				break;
+			features.Add(new JsonObject
+			{
+				["type"] = "Feature",
+				["geometry"] = new JsonObject
+				{
+					["type"] = "Point",
+					["coordinates"] = new JsonArray(Math.Round(p.Lon, 5), Math.Round(p.Lat, 5)),
+				},
+				["properties"] = p.Properties,
+			});
+		}
+		var fc = new JsonObject { ["type"] = "FeatureCollection", ["features"] = features };
+		var status = features.Count == 1 ? "1 station" : $"{features.Count:N0} stations";
+		return new GeoJsonResult(Encoding.UTF8.GetBytes(fc.ToJsonString()), features.Count, status);
+	}
+
+	/// <summary>
+	/// Reads MADIS CSV output (it may arrive wrapped in HTML). The header line starts with STAID;
+	/// columns are found by name. Missing values are -99999. Units are SI: K, m/s, Pa, m.
+	/// Keeps the newest report per station.
+	/// </summary>
+	static List<StationPoint> ParseMadisCsv(string text)
+	{
+		text = HtmlTag.Replace(text, "");
+		var lines = text.Replace("\r", "", StringComparison.Ordinal).Split('\n');
+		var headerAt = Array.FindIndex(lines, l => l.TrimStart().StartsWith("STAID", StringComparison.Ordinal));
+		if (headerAt < 0)
+		{
+			if (text.Contains("No observations", StringComparison.OrdinalIgnoreCase) || text.Length < 400)
+				return [];
+			throw new InvalidOperationException("Unexpected reply from MADIS");
+		}
+
+		var header = lines[headerAt].Split(',').Select(h => h.Trim()).ToArray();
+		int Col(string name) => Array.IndexOf(header, name);
+		int iId = Col("STAID"), iDate = Col("OBDATE"), iTime = Col("OBTIME"), iLat = Col("LAT"), iLon = Col("LON"),
+			iT = Col("T"), iTd = Col("TD"), iRh = Col("RH"), iDd = Col("DD"), iFf = Col("FF"), iGust = Col("FFGUST"),
+			iAlt = Col("ALTSE"), iPcp = Col("PCP1H"), iElev = Col("ELEV");
+		if (iId < 0 || iLat < 0 || iLon < 0)
+			throw new InvalidOperationException("MADIS reply is missing station positions");
+
+		var newest = new Dictionary<string, (DateTimeOffset When, StationPoint Point)>(StringComparer.Ordinal);
+		for (var i = headerAt + 1; i < lines.Length; i++)
+		{
+			var cells = lines[i].Split(',');
+			if (cells.Length < header.Length - 1)
+				continue;
+			string Cell(int idx) => idx >= 0 && idx < cells.Length ? cells[idx].Trim() : "";
+			double? Num(int idx)
+			{
+				if (!double.TryParse(Cell(idx), NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
+					|| double.IsNaN(v) || v <= -9999)
+					return null;
+				return v;
+			}
+
+			var id = Cell(iId);
+			if (id.Length == 0 || Num(iLat) is not { } lat || Num(iLon) is not { } lon)
+				continue;
+			if (lat is < -90 or > 90 || lon is < -180 or > 180)
+				continue;
+
+			var when = DateTimeOffset.MinValue;
+			if (DateTime.TryParseExact(Cell(iDate) + " " + Cell(iTime), "MM/dd/yyyy HH:mm", CultureInfo.InvariantCulture,
+				    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var dt))
+				when = new DateTimeOffset(dt, TimeSpan.Zero);
+			if (newest.TryGetValue(id, out var existing) && existing.When >= when)
+				continue;
+
+			static double R(double v, int digits) => Math.Round(v, digits);
+			var props = new JsonObject { ["station"] = id, ["name"] = "CWOP station " + id, ["network"] = "CWOP" };
+			if (when != DateTimeOffset.MinValue)
+				props["utc_valid"] = when.ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture);
+			if (Num(iT) is { } k && k > 150 && k < 350)
+				props["tmpf"] = R((k - 273.15) * 9 / 5 + 32, 1);
+			if (Num(iTd) is { } kd && kd > 150 && kd < 350)
+				props["dwpf"] = R((kd - 273.15) * 9 / 5 + 32, 1);
+			if (Num(iRh) is { } rh && rh is >= 0 and <= 100)
+				props["relh"] = R(rh, 0);
+			if (Num(iFf) is { } ff && ff >= 0 && ff < 120)
+				props["sknt"] = R(ff * 1.943844, 1);
+			if (Num(iDd) is { } dd && dd is >= 0 and <= 360)
+				props["drct"] = R(dd, 0);
+			if (Num(iGust) is { } g && g >= 0 && g < 150)
+				props["gust"] = R(g * 1.943844, 1);
+			if (Num(iAlt) is { } pa && pa > 80000 && pa < 110000)
+				props["alti"] = R(pa / 3386.389, 2);
+			if (Num(iPcp) is { } pm && pm >= 0 && pm < 1)
+				props["phour"] = R(pm * 39.3701, 2);
+			if (Num(iElev) is { } elev)
+				props["elev_ft"] = R(elev * 3.28084, 0);
+
+			newest[id] = (when, new StationPoint(lat, lon, props));
+		}
+		return newest.Values.Select(v => v.Point).ToList();
 	}
 
 	static List<StationPoint> ParseIemStations(byte[] json)

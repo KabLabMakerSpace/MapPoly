@@ -47,6 +47,7 @@ All layers are listed in [`Resources/Raw/layers.json`](Resources/Raw/layers.json
 | Rainfall, last 24 hours (US) | NOAA MRMS 24-hour precipitation estimate (radar plus gauges) via Iowa Environmental Mesonet. Shows a color key in inches | every 15 min | No |
 | Weather stations, airports (US) | Iowa Environmental Mesonet current observations, ASOS airport stations reporting in the last 3 hours. Dots are colored by temperature; temperature and today's rain show as labels from zoom 7; tap for full readings | every 10 min | No |
 | Road weather stations (US) | Iowa Environmental Mesonet current observations, state DOT road weather (RWIS) stations, same display, plus road surface temperature when reported | every 10 min | No |
+| Citizen weather stations (CWOP) | NOAA MADIS public surface data, Citizen Weather Observer Program (provider APRSWXNET), newest report in the last hour for the area on screen. Shown from zoom 7. Same temperature colors and tap details as the other stations | every 10 min | No |
 | Weather warnings and watches | National Weather Service active alerts (api.weather.gov), alerts that have a drawn area | every 3 min | No |
 | Severe storm outlook, today | NOAA Storm Prediction Center Day 1 categorical outlook | every 30 min | No |
 | Temperature, wind, clouds, precipitation | OpenWeatherMap weather map tiles | every 30 min | **Yes**, free |
