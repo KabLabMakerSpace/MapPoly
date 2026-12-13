@@ -447,7 +447,8 @@ public partial class MainPage : ContentPage
 	static string ShortError(Exception ex) => ex switch
 	{
 		HttpRequestException { StatusCode: { } code } => $"server said {(int)code}",
-		HttpRequestException => "no connection",
+		HttpRequestException h => "no connection" + (h.InnerException?.Message is { Length: > 0 } inner
+			? " (" + (inner.Length > 60 ? inner[..60] + "…" : inner) + ")" : ""),
 		TaskCanceledException => "timed out",
 		_ => ex.Message.Length > 80 ? ex.Message[..80] + "…" : ex.Message,
 	};

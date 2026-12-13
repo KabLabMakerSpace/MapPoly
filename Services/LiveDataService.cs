@@ -204,6 +204,9 @@ public sealed class LiveDataService
 	/// (provider APRSWXNET, which MADIS lists as unrestricted). The area asked for is the
 	/// visible map plus a margin. Readings are converted to the units the stations style uses.
 	/// Placeholders in the URL: {south} {west} {north} {east}.
+	/// The query asks for every record MADIS received in the last hour (timefilter=1, recwin=4)
+	/// rather than records observed in the last hour: CWOP reports reach MADIS 15 to 60 minutes
+	/// late, so an observation-time window comes back nearly empty. The newest per station is kept.
 	/// </summary>
 	async Task<GeoJsonResult> GetMadisAsync(LayerDefinition layer, MapView view, CancellationToken ct)
 	{
@@ -234,7 +237,12 @@ public sealed class LiveDataService
 			});
 		}
 		var fc = new JsonObject { ["type"] = "FeatureCollection", ["features"] = features };
-		var status = features.Count == 1 ? "1 station" : $"{features.Count:N0} stations";
+		var status = features.Count switch
+		{
+			0 => "No reports here in the last hour",
+			1 => "1 station",
+			_ => $"{features.Count:N0} stations",
+		};
 		return new GeoJsonResult(Encoding.UTF8.GetBytes(fc.ToJsonString()), features.Count, status);
 	}
 
@@ -250,9 +258,12 @@ public sealed class LiveDataService
 		var headerAt = Array.FindIndex(lines, l => l.TrimStart().StartsWith("STAID", StringComparison.Ordinal));
 		if (headerAt < 0)
 		{
-			if (text.Contains("No observations", StringComparison.OrdinalIgnoreCase) || text.Length < 400)
+			var gist = Regex.Replace(text, @"\s+", " ").Trim();
+			if (gist.Length == 0 || gist.Contains("No observations", StringComparison.OrdinalIgnoreCase)
+				|| gist.Contains("no data", StringComparison.OrdinalIgnoreCase))
 				return [];
-			throw new InvalidOperationException("Unexpected reply from MADIS");
+			// Show the start of the reply in the layer's status line, so a problem can be read off the phone.
+			throw new InvalidOperationException("MADIS replied: " + (gist.Length > 70 ? gist[..70] + "…" : gist));
 		}
 
 		var header = lines[headerAt].Split(',').Select(h => h.Trim()).ToArray();
