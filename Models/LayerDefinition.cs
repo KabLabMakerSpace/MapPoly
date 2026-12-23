@@ -10,10 +10,16 @@ public sealed class LayerDefinition
 	public string Name { get; set; } = "";
 	public string Group { get; set; } = "";
 
-	/// <summary>base, tile, rainviewer, geojson, meshtastic or stations.</summary>
+	/// <summary>base, tile, rainviewer, radarloop, geojson, meshtastic, stations or madis.</summary>
 	public string Kind { get; set; } = "tile";
 
 	public string Url { get; set; } = "";
+
+	/// <summary>For radarloop: <c>iem</c> (US NEXRAD, 5-minute frames) or <c>rainviewer</c> (worldwide, 10-minute frames).</summary>
+	public string? RadarSource { get; set; }
+
+	/// <summary>For radarloop: how far back the animation covers. Defaults to 10 minutes.</summary>
+	public int? WindowMinutes { get; set; }
 	public string? Subdomains { get; set; }
 	public string? Attribution { get; set; }
 	public string? Style { get; set; }
@@ -73,6 +79,27 @@ public sealed class TileLayerSpec
 	public int? ZIndex { get; set; }
 }
 
+/// <summary>One timestamped radar tile frame in a loop.</summary>
+public sealed class RadarLoopFrameSpec
+{
+	public string Url { get; set; } = "";
+	public long Time { get; set; }
+}
+
+/// <summary>What the map page needs to animate a radar loop.</summary>
+public sealed class RadarLoopSpec
+{
+	public string Id { get; set; } = "";
+	public string Group { get; set; } = "";
+	public string? Attribution { get; set; }
+	public double? Opacity { get; set; }
+	public int? MaxNativeZoom { get; set; }
+	public int? ZIndex { get; set; }
+	public int FrameMs { get; set; } = 550;
+	public int HoldNewestTicks { get; set; } = 2;
+	public List<RadarLoopFrameSpec> Frames { get; set; } = new();
+}
+
 /// <summary>Optional settings bundled with the app (Resources/Raw/appsettings.json).</summary>
 public sealed class BundledSettings
 {
@@ -86,6 +113,7 @@ public sealed class BundledSettings
 	AllowTrailingCommas = true)]
 [JsonSerializable(typeof(LayerCatalog))]
 [JsonSerializable(typeof(TileLayerSpec))]
+[JsonSerializable(typeof(RadarLoopSpec))]
 [JsonSerializable(typeof(BundledSettings))]
 [JsonSerializable(typeof(LegendDefinition))]
 internal sealed partial class MapPolyJsonContext : JsonSerializerContext

@@ -49,6 +49,76 @@ public sealed class LiveDataService
 		return $"{host}{path}/256/{{z}}/{{x}}/{{y}}/2/1_1.png";
 	}
 
+	/// <summary>
+	/// Recent radar frames covering the layer's time window (10 minutes by default).
+	/// IEM NEXRAD publishes every 5 minutes; RainViewer publishes every 10 minutes.
+	/// </summary>
+	public async Task<RadarLoopResult> GetRadarLoopAsync(LayerDefinition layer, CancellationToken ct)
+	{
+		var window = TimeSpan.FromMinutes(Math.Max(1, layer.WindowMinutes ?? RadarLoop.DefaultWindowMinutes));
+		var source = layer.RadarSource ?? "";
+		IReadOnlyList<RadarFrame> frames;
+		if (source.Equals("rainviewer", StringComparison.OrdinalIgnoreCase)
+			|| layer.Url.Contains("rainviewer", StringComparison.OrdinalIgnoreCase))
+			frames = await GetRainViewerLoopFramesAsync(layer, window, ct);
+		else
+			frames = await GetIemLoopFramesAsync(window, ct);
+
+		if (frames.Count == 0)
+			throw new InvalidOperationException("No radar frames in the last " + (int)window.TotalMinutes + " minutes");
+		return new RadarLoopResult(frames, RadarLoop.StatusLine(frames));
+	}
+
+	async Task<IReadOnlyList<RadarFrame>> GetRainViewerLoopFramesAsync(LayerDefinition layer, TimeSpan window, CancellationToken ct)
+	{
+		var bytes = await _http.GetByteArrayAsync(layer.Url, ct);
+		var parsed = RadarLoop.ParseRainViewerFrames(bytes);
+		if (parsed.Count == 0)
+			throw new InvalidOperationException("RainViewer returned no radar frames");
+		return RadarLoop.SelectWindow(parsed, window);
+	}
+
+	async Task<IReadOnlyList<RadarFrame>> GetIemLoopFramesAsync(TimeSpan window, CancellationToken ct)
+	{
+		var steps = RadarLoop.IemStepCount(window);
+		var times = new DateTimeOffset?[steps];
+		var fetches = new Task[steps];
+		for (var i = 0; i < steps; i++)
+		{
+			var step = i;
+			fetches[step] = FetchIemValidAsync(step, times, ct);
+		}
+		await Task.WhenAll(fetches);
+
+		DateTimeOffset newest;
+		if (times[0] is { } current)
+			newest = current;
+		else
+			newest = RadarLoop.FloorToCadence(DateTimeOffset.UtcNow, RadarLoop.IemCadenceMinutes);
+
+		var frames = new List<RadarFrame>(steps);
+		for (var i = steps - 1; i >= 0; i--)
+		{
+			var valid = times[i] ?? newest.AddMinutes(-RadarLoop.IemCadenceMinutes * i);
+			frames.Add(new RadarFrame(valid.ToUnixTimeSeconds(), RadarLoop.IemTileUrl(valid)));
+		}
+		return RadarLoop.SelectWindow(frames, window);
+	}
+
+	async Task FetchIemValidAsync(int step, DateTimeOffset?[] times, CancellationToken ct)
+	{
+		try
+		{
+			var bytes = await _http.GetByteArrayAsync(RadarLoop.IemMetadataUrlForOffset(step), ct);
+			if (RadarLoop.TryParseIemValidTime(bytes, out var valid))
+				times[step] = valid;
+		}
+		catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+		{
+			System.Diagnostics.Debug.WriteLine($"IEM radar metadata n0q_{step} failed: {ex.Message}");
+		}
+	}
+
 	// ---------------------------------------------------------------- GeoJSON layers
 
 	static readonly Regex SincePattern = new(@"\{since:(\d{1,5})h\}", RegexOptions.CultureInvariant);

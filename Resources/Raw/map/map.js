@@ -17,6 +17,7 @@
 
   // Color keys for layers that have one. Layers sharing a title share one key.
   var legends = {};   // layer id -> legend definition
+  var radarBadges = {};   // layer id -> { time, index, count }
   var legendBox = L.control({ position: 'bottomleft' });
   legendBox.onAdd = function () {
     var div = L.DomUtil.create('div', 'mp-legends');
@@ -40,6 +41,33 @@
     });
     div.innerHTML = html;
     div.style.display = html ? '' : 'none';
+  }
+
+  var radarBox = L.control({ position: 'bottomleft' });
+  radarBox.onAdd = function () {
+    var div = L.DomUtil.create('div', 'mp-radar-loops');
+    div.style.display = 'none';
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  };
+  radarBox.addTo(map);
+  function drawRadarBadges() {
+    var div = radarBox.getContainer();
+    var html = '';
+    Object.keys(radarBadges).forEach(function (id) {
+      var b = radarBadges[id];
+      if (!b) return;
+      var when = b.time ? new Date(b.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+      var step = b.count > 1 ? (' · ' + (b.index + 1) + '/' + b.count) : '';
+      html += '<div class="mp-radar-loop">Radar ' + esc(when) + step + '</div>';
+    });
+    div.innerHTML = html;
+    div.style.display = html ? '' : 'none';
+  }
+  function hideRadarBadge(id) {
+    if (!radarBadges[id]) return;
+    delete radarBadges[id];
+    drawRadarBadges();
   }
 
   // Panes keep a fixed drawing order: base < weather tiles < map overlays < polygons < points.
@@ -66,7 +94,17 @@
 
   var base = null;
   var layers = {};          // id -> Leaflet layer
+  var pendingRadar = {};    // id -> radar loop group waiting for tiles after a refresh
   var here = null;          // your position: { marker, circle }
+
+  function dropPendingRadar(id) {
+    var pending = pendingRadar[id];
+    if (!pending) return;
+    pending._mpCancelled = true;
+    if (pending._mpStop) pending._mpStop();
+    map.removeLayer(pending);
+    delete pendingRadar[id];
+  }
 
   // ---------- helpers ----------
   function esc(v) {
@@ -359,6 +397,102 @@
       return 'added';
     },
 
+    // Animated radar: keep every frame loaded and cycle opacity so tiles are not
+    // re-fetched each loop and the overlay does not flash empty between frames.
+    setRadarLoop: function (def) {
+      var frames = def.frames || [];
+      if (!frames.length) {
+        api.remove(def.id);
+        return 'empty';
+      }
+
+      dropPendingRadar(def.id);
+      var old = layers[def.id];
+      var opacity = def.opacity == null ? 0.7 : def.opacity;
+      var frameMs = def.frameMs || 550;
+      var holdNewest = def.holdNewestTicks == null ? 2 : def.holdNewestTicks;
+      var group = L.layerGroup();
+      group._mpKind = 'radarloop';
+      var tiles = [];
+      frames.forEach(function (f, i) {
+        var lyr = L.tileLayer(f.url, {
+          attribution: i === 0 ? (def.attribution || '') : '',
+          opacity: 0,
+          maxNativeZoom: def.maxNativeZoom || 12,
+          maxZoom: 20,
+          zIndex: (def.zIndex || 1) + i,
+          pane: 'tilesWeather',
+          updateWhenIdle: false,
+          keepBuffer: 2
+        });
+        tiles.push(lyr);
+        group.addLayer(lyr);
+      });
+
+      var idx = frames.length - 1;
+      var held = 0;
+      var timer = null;
+      var swapped = false;
+
+      function show(i) {
+        tiles.forEach(function (t, j) { t.setOpacity(j === i ? opacity : 0); });
+        idx = i;
+        radarBadges[def.id] = { time: frames[i].time, index: i, count: frames.length };
+        drawRadarBadges();
+      }
+
+      function tick() {
+        if (frames.length <= 1) return;
+        if (idx >= frames.length - 1) {
+          if (held < holdNewest) { held++; return; }
+          held = 0;
+          show(0);
+          return;
+        }
+        show(idx + 1);
+      }
+
+      function start() {
+        if (timer || frames.length <= 1) return;
+        timer = setInterval(tick, frameMs);
+      }
+
+      function swapIn() {
+        if (swapped || group._mpCancelled) return;
+        swapped = true;
+        if (pendingRadar[def.id] === group) delete pendingRadar[def.id];
+        if (old) {
+          if (old._mpStop) old._mpStop();
+          map.removeLayer(old);
+        }
+        show(frames.length - 1);
+        group.addTo(map);
+        layers[def.id] = group;
+        start();
+      }
+
+      group._mpStop = function () {
+        group._mpCancelled = true;
+        if (timer) { clearInterval(timer); timer = null; }
+        // A refresh can cancel a pending group while the previous loop is still on screen.
+        if (!layers[def.id] || layers[def.id] === group) hideRadarBadge(def.id);
+      };
+
+      // First load can appear immediately; a refresh waits until the newest frame
+      // has tiles so the previous loop stays on screen instead of flashing blank.
+      if (!old) {
+        swapIn();
+      } else {
+        pendingRadar[def.id] = group;
+        var newest = tiles[tiles.length - 1];
+        newest.once('load', swapIn);
+        setTimeout(swapIn, 4000);
+        group.addTo(map);
+        tiles.forEach(function (t) { t.setOpacity(0); });
+      }
+      return String(frames.length);
+    },
+
     setGeoJson: function (id, b64, styleName, attribution) {
       var data = decodeB64Json(b64);
       var s = STYLES[styleName] || {};
@@ -389,7 +523,13 @@
     },
 
     remove: function (id) {
-      if (layers[id]) { map.removeLayer(layers[id]); delete layers[id]; }
+      dropPendingRadar(id);
+      if (layers[id]) {
+        if (layers[id]._mpStop) layers[id]._mpStop();
+        map.removeLayer(layers[id]);
+        delete layers[id];
+      }
+      hideRadarBadge(id);
       if (legends[id]) { delete legends[id]; drawLegends(); }
       return 'ok';
     },

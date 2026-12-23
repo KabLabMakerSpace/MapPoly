@@ -18,3 +18,5 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
 .mp-legend-note { color: #5A7184; margin-top: 3px; }
 .stn-label { background: rgba(255,255,255,.85); border: none; box-shadow: none; font: 600 11px system-ui, sans-serif; padding: 0 3px; color: #102027; }
 .stn-label::before { display: none; }
+.mp-radar-loops { display: flex; flex-direction: column; gap: 4px; }
+.mp-radar-loop { background: rgba(16,23,29,.82); color: #E6EEF3; border-radius: 10px; padding: 4px 8px; font: 11px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }

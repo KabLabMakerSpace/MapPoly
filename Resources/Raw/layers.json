@@ -106,6 +106,34 @@
       "refreshSeconds": 600
     },
     {
+      "id": "radar-loop-us",
+      "name": "Radar loop, last 10 minutes (US)",
+      "group": "Weather",
+      "kind": "radarloop",
+      "radarSource": "iem",
+      "url": "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json",
+      "attribution": "Radar loop: Iowa Environmental Mesonet / NWS",
+      "opacity": 0.7,
+      "maxNativeZoom": 12,
+      "zIndex": 322,
+      "refreshSeconds": 300,
+      "windowMinutes": 10
+    },
+    {
+      "id": "radar-loop-global",
+      "name": "Radar loop, last 10 minutes (worldwide)",
+      "group": "Weather",
+      "kind": "radarloop",
+      "radarSource": "rainviewer",
+      "url": "https://api.rainviewer.com/public/weather-maps.json",
+      "attribution": "Radar loop: RainViewer",
+      "opacity": 0.7,
+      "maxNativeZoom": 7,
+      "zIndex": 323,
+      "refreshSeconds": 600,
+      "windowMinutes": 10
+    },
+    {
       "id": "rain-24h",
       "name": "Rainfall, last 24 hours (US)",
       "group": "Weather",
