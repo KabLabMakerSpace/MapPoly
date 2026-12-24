@@ -18,7 +18,7 @@ public sealed class LayerDefinition
 	/// <summary>For radarloop: <c>iem</c> (US NEXRAD, 5-minute frames) or <c>rainviewer</c> (worldwide, 10-minute frames).</summary>
 	public string? RadarSource { get; set; }
 
-	/// <summary>For radarloop: how far back the animation covers. Defaults to 10 minutes.</summary>
+	/// <summary>For radarloop: how far back the animation covers. Defaults to 20 minutes.</summary>
 	public int? WindowMinutes { get; set; }
 	public string? Subdomains { get; set; }
 	public string? Attribution { get; set; }

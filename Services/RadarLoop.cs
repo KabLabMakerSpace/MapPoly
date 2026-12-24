@@ -15,7 +15,7 @@ public sealed record RadarLoopResult(IReadOnlyList<RadarFrame> Frames, string St
 /// </summary>
 public static class RadarLoop
 {
-	public const int DefaultWindowMinutes = 10;
+	public const int DefaultWindowMinutes = 20;
 	public const int IemCadenceMinutes = 5;
 	public const int DefaultFrameMilliseconds = 550;
 	public const int DefaultHoldNewestTicks = 2;
@@ -26,8 +26,8 @@ public static class RadarLoop
 	/// <summary>
 	/// Frames whose valid time falls in the last <paramref name="window"/> ending at the newest frame.
 	/// Always keeps the newest frame. When the provider's cadence is coarser than the window
-	/// (RainViewer is 10 minutes), the previous frame is kept as well so the loop still covers
-	/// about that much history. Result is oldest first.
+	/// (RainViewer publishes every 10 minutes), the previous frame is kept as well so the loop
+	/// still covers about that much history. Result is oldest first.
 	/// </summary>
 	public static IReadOnlyList<RadarFrame> SelectWindow(IEnumerable<RadarFrame> frames, TimeSpan window)
 	{
