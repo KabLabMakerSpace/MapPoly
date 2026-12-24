@@ -378,6 +378,17 @@ public partial class MainPage : ContentPage
 					break;
 				}
 
+				case "radarloop":
+				{
+					SetStatus(state, "Loading…");
+					var loop = await _data.GetRadarLoopAsync(def, CancellationToken.None);
+					if (!state.On)
+						break;
+					await JsAsync($"MapPoly.setRadarLoop({RadarLoopSpecJson(def, loop.Frames)})");
+					SetStatus(state, loop.Status);
+					break;
+				}
+
 				case "geojson":
 				case "meshtastic":
 				case "stations":
@@ -484,6 +495,20 @@ public partial class MainPage : ContentPage
 			MaxNativeZoom = def.MaxNativeZoom,
 			ZIndex = def.ZIndex,
 		}, MapPolyJsonContext.Default.TileLayerSpec);
+
+	static string RadarLoopSpecJson(LayerDefinition def, IReadOnlyList<RadarFrame> frames) =>
+		JsonSerializer.Serialize(new RadarLoopSpec
+		{
+			Id = def.Id,
+			Group = def.Group,
+			Attribution = def.Attribution,
+			Opacity = def.Opacity,
+			MaxNativeZoom = def.MaxNativeZoom,
+			ZIndex = def.ZIndex,
+			FrameMs = RadarLoop.DefaultFrameMilliseconds,
+			HoldNewestTicks = RadarLoop.DefaultHoldNewestTicks,
+			Frames = frames.Select(f => new RadarLoopFrameSpec { Url = f.TileUrl, Time = f.UnixTime }).ToList(),
+		}, MapPolyJsonContext.Default.RadarLoopSpec);
 
 	/// <summary>
 	/// Links in popups (for example a USGS event page) open in the phone's browser,
