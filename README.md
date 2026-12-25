@@ -1,7 +1,7 @@
 # MapPoly
 
 MapPoly is a .NET MAUI app (Android first) that shows a live map you can stack layers on:
-weather radar (including a 10-minute loop), weather warnings, storm outlooks, wildfires, satellite heat spots and Meshtastic mesh radio nodes.
+weather radar (including a 20-minute loop), weather warnings, storm outlooks, wildfires, satellite heat spots and Meshtastic mesh radio nodes.
 Tap **Layers** to pick a base map and turn each data layer on or off. Tap **◎** to show where you are.
 
 ## Get the APK
@@ -43,9 +43,9 @@ All layers are listed in [`Resources/Raw/layers.json`](Resources/Raw/layers.json
 | Layer | Source | Updates | Key needed |
 | --- | --- | --- | --- |
 | Radar, US (NEXRAD) | Iowa Environmental Mesonet NEXRAD base reflectivity composite | every 5 min | No |
-| Radar loop, last 10 minutes (US) | Same IEM NEXRAD composite, animated through the frames from the last 10 minutes (5-minute cadence, usually 3 frames). A timestamp on the map shows the frame being drawn | every 5 min | No |
+| Radar loop, last 20 minutes (US) | Same IEM NEXRAD composite, animated through the frames from the last 20 minutes (5-minute cadence, usually 5 frames). A timestamp on the map shows the frame being drawn | every 5 min | No |
 | Radar, worldwide | RainViewer public API (past radar, zoom detail stops at level 7) | every 10 min | No |
-| Radar loop, last 10 minutes (worldwide) | RainViewer past frames covering the last 10 minutes (10-minute cadence, usually 2 frames) | every 10 min | No |
+| Radar loop, last 20 minutes (worldwide) | RainViewer past frames covering the last 20 minutes (10-minute cadence, usually 3 frames) | every 10 min | No |
 | Rainfall, last 24 hours (US) | NOAA MRMS 24-hour precipitation estimate (radar plus gauges) via Iowa Environmental Mesonet. Shows a color key in inches | every 15 min | No |
 | Weather stations, airports (US) | Iowa Environmental Mesonet current observations, ASOS airport stations reporting in the last 3 hours. Dots are colored by temperature; temperature and today's rain show as labels from zoom 7; tap for full readings | every 10 min | No |
 | Road weather stations (US) | Iowa Environmental Mesonet current observations, state DOT road weather (RWIS) stations, same display, plus road surface temperature when reported | every 10 min | No |
@@ -109,7 +109,7 @@ dotnet publish MapPoly.csproj -c Release -f net10.0-android -p:TargetFrameworks=
 
 - The map is [Leaflet](https://leafletjs.com) 1.9.4, bundled in `Resources/Raw/map`, running in a MAUI `WebView`.
 - The .NET side (`MainPage.xaml.cs`, `Services/`) owns the layer list, settings and all data downloads, then hands data to the page through `window.MapPoly` in `Resources/Raw/map/map.js`. Downloading in .NET avoids browser cross-origin limits and lets the app send a proper User-Agent (required by api.weather.gov).
-- Radar loops fetch the provider's recent frame list, keep the frames that cover the last 10 minutes, and animate them on the map. US frames come from IEM every 5 minutes; worldwide frames come from RainViewer every 10 minutes. The live radar layers stay separate and still show only the newest image.
+- Radar loops fetch the provider's recent frame list, keep the frames that cover the last 20 minutes, and animate them on the map. US frames come from IEM every 5 minutes; worldwide frames come from RainViewer every 10 minutes. The live radar layers stay separate and still show only the newest image.
 - Fire and Meshtastic data are requested for the area on screen and reload as you pan and zoom.
 
 ## Data terms

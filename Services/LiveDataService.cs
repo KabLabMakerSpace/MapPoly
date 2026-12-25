@@ -50,7 +50,7 @@ public sealed class LiveDataService
 	}
 
 	/// <summary>
-	/// Recent radar frames covering the layer's time window (10 minutes by default).
+	/// Recent radar frames covering the layer's time window (20 minutes by default).
 	/// IEM NEXRAD publishes every 5 minutes; RainViewer publishes every 10 minutes.
 	/// </summary>
 	public async Task<RadarLoopResult> GetRadarLoopAsync(LayerDefinition layer, CancellationToken ct)

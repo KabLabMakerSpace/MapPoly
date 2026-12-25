@@ -107,7 +107,7 @@
     },
     {
       "id": "radar-loop-us",
-      "name": "Radar loop, last 10 minutes (US)",
+      "name": "Radar loop, last 20 minutes (US)",
       "group": "Weather",
       "kind": "radarloop",
       "radarSource": "iem",
@@ -117,11 +117,11 @@
       "maxNativeZoom": 12,
       "zIndex": 322,
       "refreshSeconds": 300,
-      "windowMinutes": 10
+      "windowMinutes": 20
     },
     {
       "id": "radar-loop-global",
-      "name": "Radar loop, last 10 minutes (worldwide)",
+      "name": "Radar loop, last 20 minutes (worldwide)",
       "group": "Weather",
       "kind": "radarloop",
       "radarSource": "rainviewer",
@@ -131,7 +131,7 @@
       "maxNativeZoom": 7,
       "zIndex": 323,
       "refreshSeconds": 600,
-      "windowMinutes": 10
+      "windowMinutes": 20
     },
     {
       "id": "rain-24h",
