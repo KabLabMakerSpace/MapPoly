@@ -20,3 +20,4 @@ html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:
 .stn-label::before { display: none; }
 .mp-radar-loops { display: flex; flex-direction: column; gap: 4px; }
 .mp-radar-loop { background: rgba(16,23,29,.82); color: #E6EEF3; border-radius: 10px; padding: 4px 8px; font: 11px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.topo-label { background: rgba(255,255,255,.82); color: #3E2723; border: none; box-shadow: none; font: 700 10px system-ui, sans-serif; padding: 0 2px; text-align: center; pointer-events: none; }

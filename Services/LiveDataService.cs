@@ -12,6 +12,21 @@ namespace MapPoly.Services;
 /// <summary>Result of loading one data layer: GeoJSON ready for the map, and a short status line.</summary>
 public sealed record GeoJsonResult(byte[] GeoJsonUtf8, int FeatureCount, string Status);
 
+/// <summary>Hillshade and contours for the visible area, or a coverage message when 3DEP has no data.</summary>
+public sealed record TopographyResult(
+	bool HasCoverage,
+	string Status,
+	double West,
+	double South,
+	double East,
+	double North,
+	byte[] HillshadePng,
+	byte[] ContoursGeoJson,
+	int MinFt,
+	int MaxFt,
+	int IntervalFt,
+	int IndexIntervalFt);
+
 /// <summary>
 /// Downloads live data. Everything is fetched here in .NET rather than inside the web view,
 /// so the map page never runs into cross-origin (CORS) limits and services see a proper User-Agent.
@@ -25,6 +40,10 @@ public sealed class LiveDataService
 	List<MeshNode>? _meshCache;
 	string? _meshCacheUrl;
 	DateTimeOffset _meshCacheTime;
+
+	readonly ConcurrentDictionary<string, TopographyResult> _topoCache = new();
+	readonly ConcurrentQueue<string> _topoCacheOrder = new();
+	const int TopoCacheLimit = 16;
 
 	public LiveDataService(HttpClient http, AppSettings settings)
 	{
@@ -117,6 +136,99 @@ public sealed class LiveDataService
 		{
 			System.Diagnostics.Debug.WriteLine($"IEM radar metadata n0q_{step} failed: {ex.Message}");
 		}
+	}
+
+	// ---------------------------------------------------------------- topography (USGS 3DEP)
+
+	/// <summary>
+	/// Bare-earth elevation from the USGS 3DEP ImageServer for the visible area.
+	/// Hillshade comes from the server's tinted rendering; contours are traced from the raw DEM
+	/// so index lines can be labeled in feet. Results are cached by a snapped request box.
+	/// </summary>
+	public async Task<TopographyResult> GetTopographyAsync(LayerDefinition layer, MapView view, CancellationToken ct)
+	{
+		_ = layer;
+		var (west, south, east, north) = Topography.RequestBounds(view.West, view.South, view.East, view.North, view.Zoom);
+		var (width, height) = Topography.RasterSize(west, south, east, north, view.Zoom);
+		var key = Topography.CacheKey(west, south, east, north, view.Zoom, width, height);
+
+		if (_topoCache.TryGetValue(key, out var cached)
+			&& cached.HasCoverage
+			&& Topography.Covers(cached.West, cached.South, cached.East, cached.North, view.West, view.South, view.East, view.North))
+			return cached;
+
+		foreach (var pair in _topoCache)
+		{
+			var existing = pair.Value;
+			if (existing.HasCoverage
+				&& pair.Key.StartsWith(view.Zoom.ToString(CultureInfo.InvariantCulture) + ":", StringComparison.Ordinal)
+				&& Topography.Covers(existing.West, existing.South, existing.East, existing.North, view.West, view.South, view.East, view.North))
+				return existing;
+		}
+
+		var demUrl = Topography.ExportUrl(west, south, east, north, width, height, "tiff", renderingRule: null, pixelType: "F32");
+		var shadeUrl = Topography.ExportUrl(west, south, east, north, width, height, "png32", Topography.HillshadeRule, pixelType: null);
+
+		var demTask = _http.GetByteArrayAsync(demUrl, ct);
+		var shadeTask = DownloadHillshadeAsync(shadeUrl, ct);
+		var demBytes = await demTask;
+		var shadeBytes = await shadeTask;
+		if (!Topography.LooksLikeTiff(demBytes))
+			throw new InvalidOperationException("USGS 3DEP did not return elevation data");
+
+		var grid = Topography.ParseGeoTiff(demBytes, west, south, east, north);
+		if (grid.ValidCount < grid.Width * grid.Height * 0.08 || !grid.TryRangeMeters(out var minM, out var maxM))
+		{
+			var empty = new TopographyResult(false, "No 3DEP elevation here", west, south, east, north, [], [], 0, 0, 0, 0);
+			RememberTopo(key, empty);
+			return empty;
+		}
+
+		var rangeFt = Topography.ToFeet(maxM) - Topography.ToFeet(minM);
+		var (interval, index) = Topography.ContourInterval(view.Zoom, rangeFt);
+		var contours = Topography.BuildContours(grid, interval, index);
+		var geojson = Topography.ContoursToGeoJson(contours);
+
+		var shade = shadeBytes;
+		if (shade is null || !Topography.LooksLikePng(shade))
+			shade = Topography.RenderHillshadePng(grid);
+
+		var result = new TopographyResult(
+			true,
+			Topography.StatusLine(grid, contours),
+			grid.West,
+			grid.South,
+			grid.East,
+			grid.North,
+			shade,
+			geojson,
+			(int)Math.Round(Topography.ToFeet(minM)),
+			(int)Math.Round(Topography.ToFeet(maxM)),
+			contours.IntervalFt,
+			contours.IndexIntervalFt);
+		RememberTopo(key, result);
+		return result;
+	}
+
+	async Task<byte[]?> DownloadHillshadeAsync(string url, CancellationToken ct)
+	{
+		try
+		{
+			return await _http.GetByteArrayAsync(url, ct);
+		}
+		catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+		{
+			System.Diagnostics.Debug.WriteLine("3DEP hillshade failed: " + ex.Message);
+			return null;
+		}
+	}
+
+	void RememberTopo(string key, TopographyResult result)
+	{
+		_topoCache[key] = result;
+		_topoCacheOrder.Enqueue(key);
+		while (_topoCache.Count > TopoCacheLimit && _topoCacheOrder.TryDequeue(out var old))
+			_topoCache.TryRemove(old, out _);
 	}
 
 	// ---------------------------------------------------------------- GeoJSON layers

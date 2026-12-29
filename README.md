@@ -1,7 +1,7 @@
 # MapPoly
 
 MapPoly is a .NET MAUI app (Android first) that shows a live map you can stack layers on:
-weather radar (including a 20-minute loop), weather warnings, storm outlooks, wildfires, satellite heat spots and Meshtastic mesh radio nodes.
+weather radar (including a 20-minute loop), weather warnings, storm outlooks, wildfires, satellite heat spots, USGS 3DEP topography and Meshtastic mesh radio nodes.
 Tap **Layers** to pick a base map and turn each data layer on or off. Tap **◎** to show where you are.
 
 ## Get the APK
@@ -30,6 +30,12 @@ All layers are listed in [`Resources/Raw/layers.json`](Resources/Raw/layers.json
 | USGS Topo (US only) | USGS The National Map | No |
 | OpenTopoMap | opentopomap.org | No |
 | Dark | CARTO dark basemap | No |
+
+### Terrain
+
+| Layer | Source | Updates | Key needed |
+| --- | --- | --- | --- |
+| Topography (LiDAR) | USGS 3D Elevation Program (3DEP) bare-earth DEM via the 3DEP Elevation ImageServer. Tinted hillshade for the visible area, plus elevation contours traced from the DEM. Index contours are labeled in feet. Shown from zoom 10. Where 3DEP has no coverage the layer stays empty and says so | as you pan | No |
 
 ### Map overlays
 
@@ -110,11 +116,12 @@ dotnet publish MapPoly.csproj -c Release -f net10.0-android -p:TargetFrameworks=
 - The map is [Leaflet](https://leafletjs.com) 1.9.4, bundled in `Resources/Raw/map`, running in a MAUI `WebView`.
 - The .NET side (`MainPage.xaml.cs`, `Services/`) owns the layer list, settings and all data downloads, then hands data to the page through `window.MapPoly` in `Resources/Raw/map/map.js`. Downloading in .NET avoids browser cross-origin limits and lets the app send a proper User-Agent (required by api.weather.gov).
 - Radar loops fetch the provider's recent frame list, keep the frames that cover the last 20 minutes, and animate them on the map. US frames come from IEM every 5 minutes; worldwide frames come from RainViewer every 10 minutes. The live radar layers stay separate and still show only the newest image.
+- The topography layer asks the USGS 3DEP ImageServer for a bare-earth DEM and a tinted hillshade of the visible area, traces contours in feet, and caches that result so small pans reuse it.
 - Fire and Meshtastic data are requested for the area on screen and reload as you pan and zoom.
 
 ## Data terms
 
 These services are free for reasonable use. Check their terms before sharing the app widely:
-OpenStreetMap tile usage policy, Esri basemap terms, CARTO basemap terms, RainViewer (free API is for personal and educational use, 100 requests per minute per IP), NWS/NOAA (public domain), NIFC and NASA FIRMS (public), meshmap.net (community service, please keep the refresh interval reasonable).
+OpenStreetMap tile usage policy, Esri basemap terms, CARTO basemap terms, RainViewer (free API is for personal and educational use, 100 requests per minute per IP), NWS/NOAA (public domain), USGS 3DEP (public domain), NIFC and NASA FIRMS (public), meshmap.net (community service, please keep the refresh interval reasonable).
 
 Leaflet is BSD-2-Clause licensed (`Resources/Raw/map/LEAFLET-LICENSE.txt`).
