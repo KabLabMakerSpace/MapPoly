@@ -60,6 +60,20 @@
     },
 
     {
+      "id": "topo-lidar",
+      "name": "Topography (LiDAR)",
+      "group": "Terrain",
+      "kind": "topography",
+      "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "usesBbox": true,
+      "minZoom": 10,
+      "attribution": "Elevation: USGS 3DEP",
+      "opacity": 0.62,
+      "refreshSeconds": 86400,
+      "zIndex": 220
+    },
+
+    {
       "id": "esri-roads",
       "name": "Roads",
       "group": "Map overlays",

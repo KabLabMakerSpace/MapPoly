@@ -72,7 +72,9 @@
 
   // Panes keep a fixed drawing order: base < weather tiles < map overlays < polygons < points.
   function pane(name, z) { map.createPane(name); map.getPane(name).style.zIndex = z; return name; }
+  pane('topoShade', 220);
   pane('tilesWeather', 250);
+  pane('topoContours', 280);
   pane('tilesRef', 300);
   pane('polys', 410);
   pane('points', 450);
@@ -491,6 +493,73 @@
         tiles.forEach(function (t) { t.setOpacity(0); });
       }
       return String(frames.length);
+    },
+
+    setTopography: function (def) {
+      api.remove(def.id);
+      var group = L.layerGroup();
+      group._mpKind = 'topography';
+      var bounds = [[def.south, def.west], [def.north, def.east]];
+      if (def.hillshadePngBase64) {
+        var shade = L.imageOverlay('data:image/png;base64,' + def.hillshadePngBase64, bounds, {
+          opacity: def.opacity == null ? 0.62 : def.opacity,
+          pane: 'topoShade',
+          interactive: false,
+          attribution: def.attribution || ''
+        });
+        group.addLayer(shade);
+      }
+      var geo = def.contoursGeoJsonBase64 ? decodeB64Json(def.contoursGeoJsonBase64) : { features: [] };
+      var contours = L.geoJSON(geo, {
+        pane: 'topoContours',
+        interactive: false,
+        style: function (f) {
+          var index = f.properties && f.properties.index;
+          return {
+            color: index ? '#3E2723' : '#5D4037',
+            weight: index ? 2.2 : 1,
+            opacity: index ? 0.92 : 0.7,
+            pane: 'topoContours'
+          };
+        },
+        onEachFeature: function (f, layer) {
+          var p = f.properties || {};
+          if (!p.index || !p.label || !layer.getLatLngs) return;
+          var latlngs = layer.getLatLngs();
+          if (!latlngs || latlngs.length < 8) return;
+          var mid = latlngs[Math.floor(latlngs.length / 2)];
+          var pt = map.latLngToContainerPoint(mid);
+          var crowded = false;
+          group.eachLayer(function (other) {
+            if (crowded || !other._mpTopoLabel) return;
+            if (map.latLngToContainerPoint(other.getLatLng()).distanceTo(pt) < 56) crowded = true;
+          });
+          if (crowded) return;
+          var label = L.marker(mid, {
+            pane: 'topoContours',
+            interactive: false,
+            icon: L.divIcon({ className: 'topo-label', html: esc(p.label), iconSize: [36, 14], iconAnchor: [18, 7] })
+          });
+          label._mpTopoLabel = true;
+          group.addLayer(label);
+        }
+      });
+      group.addLayer(contours);
+      group.addTo(map);
+      layers[def.id] = group;
+
+      var minFt = def.minFt, maxFt = def.maxFt;
+      legends[def.id] = {
+        title: 'Elevation (feet)',
+        stops: [
+          { label: String(minFt), color: '#C8E6C9' },
+          { label: String(Math.round((minFt + maxFt) / 2)), color: '#FFF59D' },
+          { label: String(maxFt), color: '#BCAAA4' }
+        ],
+        note: 'Contours every ' + def.intervalFt + ' ft. Index lines every ' + def.indexIntervalFt + ' ft are labeled.'
+      };
+      drawLegends();
+      return String(geo.features ? geo.features.length : 0);
     },
 
     setGeoJson: function (id, b64, styleName, attribution) {

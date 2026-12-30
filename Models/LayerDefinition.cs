@@ -10,7 +10,7 @@ public sealed class LayerDefinition
 	public string Name { get; set; } = "";
 	public string Group { get; set; } = "";
 
-	/// <summary>base, tile, rainviewer, radarloop, geojson, meshtastic, stations or madis.</summary>
+	/// <summary>base, tile, rainviewer, radarloop, geojson, meshtastic, stations, madis or topography.</summary>
 	public string Kind { get; set; } = "tile";
 
 	public string Url { get; set; } = "";
@@ -86,6 +86,24 @@ public sealed class RadarLoopFrameSpec
 	public long Time { get; set; }
 }
 
+/// <summary>Hillshade image and contour lines for the topography overlay.</summary>
+public sealed class TopographySpec
+{
+	public string Id { get; set; } = "";
+	public string? Attribution { get; set; }
+	public double Opacity { get; set; } = 0.62;
+	public double West { get; set; }
+	public double South { get; set; }
+	public double East { get; set; }
+	public double North { get; set; }
+	public string HillshadePngBase64 { get; set; } = "";
+	public string ContoursGeoJsonBase64 { get; set; } = "";
+	public int MinFt { get; set; }
+	public int MaxFt { get; set; }
+	public int IntervalFt { get; set; }
+	public int IndexIntervalFt { get; set; }
+}
+
 /// <summary>What the map page needs to animate a radar loop.</summary>
 public sealed class RadarLoopSpec
 {
@@ -114,6 +132,7 @@ public sealed class BundledSettings
 [JsonSerializable(typeof(LayerCatalog))]
 [JsonSerializable(typeof(TileLayerSpec))]
 [JsonSerializable(typeof(RadarLoopSpec))]
+[JsonSerializable(typeof(TopographySpec))]
 [JsonSerializable(typeof(BundledSettings))]
 [JsonSerializable(typeof(LegendDefinition))]
 internal sealed partial class MapPolyJsonContext : JsonSerializerContext

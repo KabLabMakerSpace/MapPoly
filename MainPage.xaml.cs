@@ -34,7 +34,7 @@ public partial class MainPage : ContentPage
 		public Switch? Toggle { get; set; }
 		public RadioButton? Radio { get; set; }
 
-		public bool IsData => Def.Kind is "geojson" or "meshtastic" or "stations" or "madis";
+		public bool IsData => Def.Kind is "geojson" or "meshtastic" or "stations" or "madis" or "topography";
 	}
 
 	public MainPage(LayerCatalogService catalog, AppSettings settings, LiveDataService data)
@@ -389,6 +389,31 @@ public partial class MainPage : ContentPage
 					break;
 				}
 
+				case "topography":
+				{
+					if (def.MinZoom is { } minZoom && view.Zoom < minZoom)
+					{
+						await JsAsync($"MapPoly.remove({Js(def.Id)})");
+						SetStatus(state, "Zoom in to see topography");
+						drawn = false;
+						break;
+					}
+					SetStatus(state, "Loading…");
+					var topo = await Task.Run(() => _data.GetTopographyAsync(def, view, CancellationToken.None));
+					if (!state.On)
+						break;
+					if (!topo.HasCoverage)
+					{
+						await JsAsync($"MapPoly.remove({Js(def.Id)})");
+						SetStatus(state, topo.Status);
+						drawn = false;
+						break;
+					}
+					await JsAsync($"MapPoly.setTopography({TopographySpecJson(def, topo)})");
+					SetStatus(state, topo.Status);
+					break;
+				}
+
 				case "geojson":
 				case "meshtastic":
 				case "stations":
@@ -495,6 +520,24 @@ public partial class MainPage : ContentPage
 			MaxNativeZoom = def.MaxNativeZoom,
 			ZIndex = def.ZIndex,
 		}, MapPolyJsonContext.Default.TileLayerSpec);
+
+	static string TopographySpecJson(LayerDefinition def, TopographyResult topo) =>
+		JsonSerializer.Serialize(new TopographySpec
+		{
+			Id = def.Id,
+			Attribution = def.Attribution,
+			Opacity = def.Opacity ?? 0.62,
+			West = topo.West,
+			South = topo.South,
+			East = topo.East,
+			North = topo.North,
+			HillshadePngBase64 = Convert.ToBase64String(topo.HillshadePng),
+			ContoursGeoJsonBase64 = Convert.ToBase64String(topo.ContoursGeoJson),
+			MinFt = topo.MinFt,
+			MaxFt = topo.MaxFt,
+			IntervalFt = topo.IntervalFt,
+			IndexIntervalFt = topo.IndexIntervalFt,
+		}, MapPolyJsonContext.Default.TopographySpec);
 
 	static string RadarLoopSpecJson(LayerDefinition def, IReadOnlyList<RadarFrame> frames) =>
 		JsonSerializer.Serialize(new RadarLoopSpec

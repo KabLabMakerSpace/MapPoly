@@ -16,6 +16,7 @@
 
 	<ItemGroup>
 		<Compile Include="..\Services\RadarLoop.cs" Link="RadarLoop.cs" />
+		<Compile Include="..\Services\Topography.cs" Link="Topography.cs" />
 	</ItemGroup>
 
 </Project>
